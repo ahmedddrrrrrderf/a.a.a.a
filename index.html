@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مشروع النظرية الاحتسابية | Theory of Computation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #1E3A5F;
+      --navy-dark: #132844;
+      --teal: #2E6F7E;
+      --teal-light: #DFF2F5;
+      --bg: #F4F7FA;
+      --card: #FFFFFF;
+      --border: #D7E0EA;
+      --text: #222B35;
+      --muted: #5A6A7B;
+      --green: #16A34A;
+      --green-bg: #DCFCE7;
+      --red: #DC2626;
+      --red-bg: #FEE2E2;
+      --rose-cell: #FBEAEA;
+      --font-ar: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+      --font-academic: 'Amiri', 'IBM Plex Sans Arabic', Georgia, serif;
+      --font-en: 'Inter', 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: var(--font-ar); background: var(--bg); color: var(--text); }
+    body.exec-locked { overflow: hidden; }
+
+    .app-shell { display: flex; min-height: 100dvh; }
+
+    /* الشريط الجانبي */
+    .sidebar {
+      width: 270px; flex-shrink: 0; background: var(--navy-dark); color: #fff;
+      display: flex; flex-direction: column; height: 100dvh; position: sticky; top: 0;
+      border-left: 1px solid rgba(255,255,255,0.08); transition: width .22s ease, opacity .2s;
+    }
+    .sidebar.collapsed { width: 0; overflow: hidden; opacity: 0; border: none; }
+    .sidebar-top { padding: 14px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .brand-badge {
+      display: inline-block; background: var(--teal); font-family: var(--font-mono);
+      font-size: 11px; padding: 3px 9px; border-radius: 99px; margin-bottom: 6px;
+    }
+    .sidebar-top h2 { font-size: 16px; margin-bottom: 10px; }
+    .search-box {
+      width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08); color: #fff; font-family: var(--font-ar); font-size: 13px; margin-bottom: 8px;
+    }
+    .search-box::placeholder { color: #9fb3c8; }
+    .home-btn {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: none; background: rgba(46,111,126,0.42);
+      color: #fff; cursor: pointer; font-family: var(--font-ar); font-size: 13px; font-weight: 600;
+    }
+    .home-btn:hover { background: var(--teal); }
+    .nav-list { flex: 1; overflow-y: auto; padding: 8px 10px 24px; }
+    .nav-group-title { font-size: 11px; color: #8fb8c9; margin: 12px 4px 5px; font-weight: 700; }
+    .nav-item {
+      width: 100%; text-align: right; background: transparent; border: none; color: #dce6f2;
+      padding: 7px 9px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 7px;
+      font-family: var(--font-ar); font-size: 12.5px; margin-bottom: 2px;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.09); }
+    .nav-item.active { background: var(--teal); color: #fff; font-weight: 700; }
+    .nav-qnum {
+      font-family: var(--font-mono); font-size: 11px; background: rgba(255,255,255,0.15);
+      padding: 2px 6px; border-radius: 5px; flex-shrink: 0;
+    }
+
+    /* العمود الرئيسي والشريط العلوي */
+    .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      height: 54px; flex-shrink: 0; background: var(--card); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 10px;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .topbar-right, .topbar-left { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--navy); cursor: pointer; font-size: 17px;
+    }
+    .topbar-title { font-weight: 700; color: var(--navy); font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tab-btn, .nav-q-btn {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--navy); font-family: var(--font-ar); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .nav-q-btn:hover, .tab-btn:hover:not(.active) { background: #e8eff6; }
+    .nav-q-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* الواجهة الرئيسية (الغلاف الأكاديمي) */
+    .view-cover { max-width: 1060px; width: 100%; margin: 22px auto; padding: 0 18px 40px; }
+    .cover-card {
+      background: linear-gradient(145deg, #ffffff 0%, #f1f6fb 100%);
+      border: 1px solid var(--border); border-top: 6px solid var(--navy);
+      border-radius: 20px; padding: 34px 28px; text-align: center;
+      box-shadow: 0 12px 34px rgba(30, 58, 95, 0.08);
+    }
+    .uni-line { font-size: 26px; font-weight: 700; color: var(--navy); font-family: var(--font-academic); }
+    .college-line { font-size: 18px; font-weight: 600; color: var(--teal); margin-top: 3px; }
+    .dept-pill {
+      display: inline-block; margin-top: 9px; padding: 5px 18px; border-radius: 99px;
+      background: var(--navy); color: #fff; font-size: 13.5px; font-weight: 600;
+    }
+    .cover-divider {
+      width: 140px; height: 3px; margin: 18px auto;
+      background: linear-gradient(90deg, transparent, var(--teal), var(--navy), transparent);
+    }
+    .course-badge {
+      display: inline-block; background: var(--teal-light); color: var(--navy);
+      padding: 6px 15px; border-radius: 8px; font-size: 14px; font-weight: 700; margin-bottom: 10px;
+    }
+    .project-title { font-size: 30px; color: var(--navy-dark); margin-bottom: 8px; }
+    .supervisor-line { font-size: 17px; color: var(--text); margin-bottom: 22px; }
+    .supervisor-line strong { color: var(--navy); }
+
+    /* مربع أسماء الطلاب المتوهج */
+    @keyframes studentBoxGlow {
+      0%, 100% { box-shadow: 0 0 16px rgba(46,111,126,0.38), 0 0 34px rgba(30,58,95,0.16); border-color: #2E6F7E; }
+      50% { box-shadow: 0 0 26px rgba(22,163,74,0.45), 0 0 44px rgba(46,111,126,0.30); border-color: #16A34A; }
+    }
+    .students-glow-box {
+      max-width: 720px; margin: 0 auto 18px; padding: 18px 22px; border-radius: 16px;
+      background: linear-gradient(135deg, #f8fcff 0%, #eaf6f8 100%);
+      border: 2px solid var(--teal); animation: studentBoxGlow 3.2s ease-in-out infinite;
+    }
+    .students-label { font-size: 13.5px; font-weight: 700; color: var(--teal); margin-bottom: 12px; }
+    .students-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .student-item {
+      font-family: var(--font-academic); font-size: 21px; font-weight: 700; color: var(--navy);
+      background: #fff; padding: 11px 8px; border-radius: 11px; border: 1px solid #c9e1e7;
+      box-shadow: 0 3px 10px rgba(30,58,95,0.07);
+    }
+    .year-line { font-size: 14px; color: var(--muted); font-weight: 600; margin-bottom: 20px; }
+    .cover-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn-primary, .btn-accent {
+      padding: 11px 22px; border-radius: 10px; border: none; cursor: pointer;
+      font-family: var(--font-ar); font-size: 14.5px; font-weight: 700; color: #fff;
+    }
+    .btn-primary { background: var(--navy); }
+    .btn-accent { background: var(--teal); }
+    .btn-primary:hover { background: var(--navy-dark); }
+    .btn-accent:hover { background: #235966; }
+
+    /* الفهرس */
+    .toc-section { margin-top: 26px; }
+    .toc-section h3 { color: var(--navy); margin-bottom: 12px; font-size: 18px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+    .toc-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .toc-card h4 { color: var(--navy); font-size: 14px; margin-bottom: 8px; border-bottom: 1px solid var(--bg); padding-bottom: 6px; }
+    .toc-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .toc-pill {
+      padding: 4px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--navy); font-family: var(--font-mono); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .toc-pill:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+    /* صفحة الحل النظري */
+    .view-theory { max-width: 1000px; width: 100%; margin: 18px auto; padding: 0 18px 40px; }
+    .theory-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px;
+      box-shadow: 0 4px 18px rgba(30,58,95,0.05);
+    }
+    .q-header-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .badge-q {
+      background: var(--navy); color: #fff; font-family: var(--font-mono); font-weight: 700;
+      padding: 4px 10px; border-radius: 7px; font-size: 13px;
+    }
+    .badge-src {
+      background: var(--teal-light); color: var(--navy); padding: 4px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
+    }
+    .q-prompt-box {
+      direction: ltr; text-align: left; font-family: var(--font-en); font-size: 15px; font-weight: 600;
+      background: var(--bg); border-left: 4px solid var(--teal); padding: 12px 14px; border-radius: 8px; margin-bottom: 14px;
+    }
+    .symbol-key {
+      direction: ltr; font-family: var(--font-mono); font-size: 12.5px; background: #edf5f8;
+      color: var(--navy); padding: 8px 12px; border-radius: 8px; margin-bottom: 14px; border: 1px solid #cde2e8;
+    }
+    .theory-sec-title { color: var(--navy); font-size: 15.5px; margin: 16px 0 10px; }
+    .theory-steps { display: flex; flex-direction: column; gap: 9px; }
+    .t-step {
+      background: #fbfdff; border: 1px solid var(--border); border-right: 4px solid var(--teal);
+      border-radius: 10px; padding: 10px 14px;
+    }
+    .t-step-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .t-step-num { font-weight: 700; color: var(--navy); font-size: 13.5px; }
+    .t-step-math {
+      direction: ltr; font-family: var(--font-mono); font-size: 12.5px; background: #eef3f8;
+      padding: 3px 8px; border-radius: 6px; color: var(--navy-dark);
+    }
+    .t-step-exp { font-size: 13.5px; color: #334155; line-height: 1.6; }
+    .pre-tape-box { background: #f8fbfd; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .pre-phase-title { font-size: 13px; font-weight: 700; color: var(--teal); margin: 8px 0 6px; }
+    .pre-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 5px 8px; border-bottom: 1px dashed var(--border); font-size: 12.5px;
+    }
+    .pre-row:last-child { border-bottom: none; }
+    .mini-tape { display: inline-flex; direction: ltr; gap: 3px; font-family: var(--font-mono); }
+    .mini-cell {
+      min-width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid #b9cadb; border-radius: 4px; background: #fff; font-weight: 700; font-size: 12.5px;
+    }
+    .mini-cell.mark-xy { background: var(--teal-light); color: var(--navy); border-color: var(--teal); }
+    .mini-cell.mark-b { background: var(--rose-cell); color: #991b1b; border-color: #e5a3a3; }
+    .data-table {
+      width: 100%; border-collapse: collapse; direction: ltr; font-family: var(--font-mono);
+      font-size: 12.5px; margin: 10px 0; background: #fff;
+    }
+    .data-table th { background: var(--navy); color: #fff; padding: 8px 10px; text-align: left; }
+    .data-table td { border: 1px solid var(--border); padding: 7px 10px; }
+    .data-table tr:nth-child(even) td { background: var(--bg); }
+    .theory-footer { margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* =======================================================
+       شاشة التنفيذ العملي المثبّتة (100dvh - لا تنزل للأسفل أبداً)
+    ======================================================= */
+    .view-exec {
+      height: calc(100dvh - 54px); overflow: hidden; padding: 10px 12px;
+      display: grid; grid-template-columns: minmax(340px, 38%) 1fr; gap: 12px;
+    }
+    body.presentation-mode .sidebar { width: 0; overflow: hidden; opacity: 0; border: none; }
+    body.presentation-mode .topbar { display: none; }
+    body.presentation-mode .view-exec { height: 100dvh; padding: 8px; }
+
+    .exec-left, .exec-right { min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .panel-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .input-panel { flex-shrink: 0; }
+    .q-mini-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .q-mini-title { font-size: 13px; font-weight: 700; color: var(--navy); flex: 1; }
+    .split-pill {
+      direction: ltr; font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      background: var(--green-bg); color: #166534; border: 1px solid #86efac; padding: 2px 8px; border-radius: 6px;
+    }
+    .presets-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .preset-btn {
+      direction: ltr; font-family: var(--font-mono); font-size: 11.5px; padding: 3px 8px;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--teal); color: #fff; border-color: var(--teal); font-weight: 700; }
+    .custom-row { display: flex; gap: 6px; }
+    .custom-row input {
+      flex: 1; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 13px;
+    }
+    .btn-run {
+      padding: 6px 12px; border-radius: 8px; border: none; background: var(--navy);
+      color: #fff; font-family: var(--font-ar); font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-run:hover { background: var(--teal); }
+
+    /* بطاقة الخطوة النشطة المتوهجة بالأخضر */
+    .active-step-card {
+      flex-shrink: 0; background: var(--green-bg); border: 2px solid var(--green);
+      border-radius: 11px; padding: 8px 12px;
+      box-shadow: 0 0 14px rgba(22, 163, 74, 0.34); transition: all .2s;
+    }
+    .active-step-card.is-reject {
+      background: var(--red-bg); border-color: var(--red); box-shadow: 0 0 14px rgba(220, 38, 38, 0.34);
+    }
+    .asc-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .asc-phase { font-size: 12px; font-weight: 700; color: #166534; }
+    .active-step-card.is-reject .asc-phase { color: #991b1b; }
+    .asc-rule {
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; background: #fff;
+      padding: 2px 7px; border-radius: 5px; color: var(--navy);
+    }
+    .asc-desc { font-size: 12.5px; color: #14532d; font-weight: 600; line-height: 1.45; }
+    .active-step-card.is-reject .asc-desc { color: #7f1d1d; }
+
+    /* لوحة المكدس (Stack) والشريط */
+    .memory-panel { flex-shrink: 0; }
+    .memory-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 6px;
+    }
+    .result-pill { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
+    .result-pill.acc { background: var(--green); color: #fff; box-shadow: 0 0 10px rgba(22,163,74,0.5); }
+    .result-pill.rej { background: var(--red); color: #fff; box-shadow: 0 0 10px rgba(220,38,38,0.5); }
+    .memory-body { overflow-x: auto; padding-bottom: 2px; }
+
+    .tape-strip { display: inline-flex; direction: ltr; gap: 4px; align-items: flex-start; padding: 2px 4px; }
+    .tape-slot { display: flex; flex-direction: column; align-items: center; }
+    .tape-cell {
+      width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+      border: 1.5px solid #b8c9da; border-radius: 6px; background: #fff; color: var(--navy);
+      transition: transform .15s, background .15s;
+    }
+    .tape-cell.head {
+      border-color: var(--green); background: var(--green-bg); color: #14532d;
+      box-shadow: 0 0 10px rgba(22,163,74,0.55); transform: scale(1.08);
+    }
+    .tape-cell.mark-xy { background: var(--teal-light); border-color: var(--teal); }
+    .tape-cell.mark-b { background: var(--rose-cell); border-color: #e19a9a; color: #991b1b; }
+    .tape-cell.done-char { opacity: .45; background: #eef2f6; }
+    .tape-head-ptr { font-size: 12px; color: var(--red); font-weight: 700; height: 15px; line-height: 15px; }
+
+    /* المكدس العمودي الحي */
+    .pda-mem-wrap { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+    .stack-tower {
+      display: flex; flex-direction: column-reverse; align-items: center; gap: 3px;
+      min-width: 82px; max-height: 108px; overflow-y: auto; padding: 6px 8px;
+      border: 2px solid var(--navy); border-top: none; border-radius: 0 0 8px 8px; background: #f8fbfe;
+    }
+    .stack-item {
+      width: 58px; text-align: center; font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      padding: 2px 0; border-radius: 4px; background: var(--teal-light); color: var(--navy); border: 1px solid var(--teal);
+    }
+    .stack-item.top {
+      background: var(--green-bg); border-color: var(--green); color: #14532d;
+      box-shadow: 0 0 8px rgba(22,163,74,0.45);
+    }
+    .pda-side-info { flex: 1; direction: ltr; font-family: var(--font-mono); font-size: 12px; }
+
+    /* قائمة الخطوات بتمرير داخلي حصري */
+    .steps-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .steps-head {
+      display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;
+      color: var(--navy); margin-bottom: 6px; flex-shrink: 0;
+    }
+    .steps-list { flex: 1; min-height: 0; overflow-y: auto; padding-left: 4px; display: flex; flex-direction: column; gap: 5px; }
+    .step-row {
+      padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border); background: #fafcfe;
+      cursor: pointer; font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      transition: all .18s;
+    }
+    .step-row.done { opacity: .66; background: #f1f5f9; }
+    .step-row.active {
+      background: var(--green-bg); border: 2px solid var(--green); color: #14532d; font-weight: 700;
+      box-shadow: 0 0 12px rgba(22,163,74,0.45);
+    }
+    .step-row-code { direction: ltr; font-family: var(--font-mono); font-size: 11px; }
+
+    /* منصة الرسم يميناً */
+    .stage-wrap {
+      flex: 1; min-height: 0; background: #fff; border: 1px solid var(--border); border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; padding: 6px; position: relative; overflow: hidden;
+    }
+    .diagram-svg { width: 100%; height: 100%; display: block; }
+    .controls-bar {
+      flex-shrink: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ctrl-btn {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--navy); font-family: var(--font-ar); font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .ctrl-btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .ctrl-btn.accent { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .ctrl-btn:hover { filter: brightness(0.94); }
+    .speed-lbl { font-size: 12px; font-weight: 700; color: var(--navy); display: flex; align-items: center; gap: 5px; }
+
+    /* تنسيق SVG والتوهج الأحمر والأخضر */
+    .node-shape { fill: #ffffff; stroke: var(--navy); stroke-width: 2.3; transition: all .22s; }
+    .node-inner { fill: none; stroke: var(--navy); stroke-width: 1.8; }
+    .node-label { font-family: var(--font-mono); font-size: 13px; font-weight: 700; fill: var(--navy); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .edge-path { fill: none; stroke: #47627d; stroke-width: 2; transition: stroke .2s, stroke-width .2s; }
+    .edge-lbl-bg { fill: rgba(255,255,255,0.94); stroke: #dce5ef; stroke-width: .7; rx: 4; }
+    .edge-lbl { font-family: var(--font-mono); font-size: 11px; font-weight: 700; fill: #1e3a5f; text-anchor: middle; dominant-baseline: central; }
+
+    .node-group.current .node-shape { fill: var(--green-bg); stroke: var(--green); stroke-width: 3.3; filter: drop-shadow(0 0 9px rgba(22,163,74,0.75)); }
+    .edge-path.active-red { stroke: var(--red); stroke-width: 3.7; filter: drop-shadow(0 0 6px rgba(220,38,38,0.75)); }
+
+    @keyframes pulseAccept {
+      0%, 100% { filter: drop-shadow(0 0 7px rgba(22,163,74,0.85)); }
+      50% { filter: drop-shadow(0 0 18px rgba(22,163,74,1)); }
+    }
+    @keyframes pulseReject {
+      0%, 100% { filter: drop-shadow(0 0 7px rgba(220,38,38,0.85)); }
+      50% { filter: drop-shadow(0 0 16px rgba(220,38,38,1)); }
+    }
+    .edge-path.glow-accept { stroke: var(--green); stroke-width: 3.5; animation: pulseAccept 1.3s ease-in-out infinite; }
+    .edge-path.glow-reject { stroke: var(--red); stroke-width: 3.5; animation: pulseReject 1.3s ease-in-out infinite; }
+    .node-group.final-accept .node-shape { fill: var(--green-bg); stroke: var(--green); stroke-width: 3.7; animation: pulseAccept 1.3s ease-in-out infinite; }
+    .node-group.final-accept .node-inner { stroke: var(--green); stroke-width: 2.3; }
+    .node-group.final-reject .node-shape { fill: var(--red-bg); stroke: var(--red); stroke-width: 3.7; animation: pulseReject 1.3s ease-in-out infinite; }
+    .moving-dot { fill: var(--red); stroke: #fff; stroke-width: 1.8; filter: drop-shadow(0 0 8px rgba(220,38,38,0.95)); }
+
+    @media (max-width: 980px) {
+      body.exec-locked { overflow: auto; }
+      .view-exec { height: auto; overflow: visible; grid-template-columns: 1fr; }
+      .stage-wrap { min-height: 360px; }
+      .steps-list { max-height: 220px; }
+      .students-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- الشريط الجانبي -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-badge">TOC · Q1–Q30</div>
+        <h2>النظرية الاحتسابية</h2>
+        <input type="text" id="searchInput" class="search-box" placeholder="ابحث برقم السؤال أو الموضوع..." />
+        <button class="home-btn" id="homeBtn">🏠 الصفحة الرئيسية (الغلاف)</button>
+      </div>
+      <nav class="nav-list" id="navList"></nav>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-right">
+          <button class="icon-btn" id="toggleSidebarBtn" title="إخفاء/إظهار القائمة">☰</button>
+          <span class="topbar-title" id="topbarTitle">مشروع النظرية الاحتسابية — جامعة الموصل</span>
+        </div>
+        <div class="topbar-left" id="questionTabs" style="display:none;">
+          <button class="tab-btn active" data-tab="theory">📖 الحل النظري المشروح</button>
+          <button class="tab-btn" data-tab="exec">⚡ التنفيذ العملي التفاعلي</button>
+          <button class="nav-q-btn" id="prevQBtn">السابق</button>
+          <button class="nav-q-btn" id="nextQBtn">التالي</button>
+        </div>
+      </header>
+
+      <!-- 1) الواجهة الرئيسية -->
+      <main class="view-cover" id="coverView">
+        <section class="cover-card">
+          <div class="uni-line">جامعة الموصل</div>
+          <div class="college-line">كلية علوم الحاسوب والرياضيات</div>
+          <div class="dept-pill">قسم الأمن السيبراني</div>
+
+          <div class="cover-divider"></div>
+
+          <div class="course-badge">المادة: النظرية الاحتسابية &nbsp;|&nbsp; Theory of Computation</div>
+          <h1 class="project-title">مشروع النظرية الاحتسابية التفاعلي</h1>
+          <p class="supervisor-line">إشراف الدكتور: <strong>محمد جاجان يونس</strong></p>
+
+          <div class="students-glow-box">
+            <div class="students-label">أسماء الطلاب</div>
+            <div class="students-grid">
+              <div class="student-item">صالح حسام صالح</div>
+              <div class="student-item">احمد حمادي عواد</div>
+              <div class="student-item">مهدي حبيب اسماعيل</div>
+            </div>
+          </div>
+
+          <div class="year-line">العام الدراسي: 2026 – 2027</div>
+
+          <div class="cover-actions">
+            <button class="btn-primary" id="startQ1Btn">ابدأ من السؤال Q1 ←</button>
+            <button class="btn-accent" id="jumpQ27Btn">⚡ العرض المرجعي Q27 (L = {ww})</button>
+          </div>
+        </section>
+
+        <section class="toc-section">
+          <h3>فهرس الأسئلة الكامل (Q1 – Q30)</h3>
+          <div class="toc-grid" id="tocGrid"></div>
+        </section>
+      </main>
+
+      <!-- 2) شاشة الحل النظري المشروح -->
+      <main class="view-theory" id="theoryView" style="display:none;"></main>
+
+      <!-- 3) شاشة التنفيذ العملي الثابتة -->
+      <main class="view-exec" id="execView" style="display:none;">
+        <section class="exec-left">
+          <div class="panel-box input-panel">
+            <div class="q-mini-head">
+              <span class="badge-q" id="execQBadge">Q27</span>
+              <span class="q-mini-title" id="execQTitle"></span>
+              <span class="split-pill" id="wordSplitBadge" style="display:none;"></span>
+            </div>
+            <div class="presets-row" id="presetsRow"></div>
+            <div class="custom-row">
+              <input type="text" id="customInput" dir="ltr" placeholder="أدخل أي كلمة مخصصة للفحص..." />
+              <button class="btn-run" id="runCustomBtn">فحص وتشغيل</button>
+            </div>
+          </div>
+
+          <div class="active-step-card" id="activeStepCard">
+            <div class="asc-head">
+              <span class="asc-phase" id="ascPhase">الخطوة 0</span>
+              <span class="asc-rule" id="ascRule" dir="ltr">START</span>
+            </div>
+            <div class="asc-desc" id="ascDesc">اضغط «تشغيل» أو «التالي» لبدء المحاكاة.</div>
+          </div>
+
+          <div class="panel-box memory-panel">
+            <div class="memory-head">
+              <span id="memoryTitle">الشريط / المكدس</span>
+              <span class="result-pill" id="resultPill" style="display:none;"></span>
+            </div>
+            <div class="memory-body" id="memoryBody"></div>
+          </div>
+
+          <div class="panel-box steps-panel">
+            <div class="steps-head">
+              <span>تتبّع الخطوات خطوة بخطوة</span>
+              <span id="stepCounter" dir="ltr">0 / 0</span>
+            </div>
+            <div class="steps-list" id="stepsList"></div>
+          </div>
+        </section>
+
+        <section class="exec-right">
+          <div class="stage-wrap">
+            <svg id="diagramSvg" class="diagram-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <button class="ctrl-btn primary" id="playPauseBtn">▶ تشغيل</button>
+              <button class="ctrl-btn" id="prevStepBtn" title="خطوة للخلف (←)">⏮ السابق</button>
+              <button class="ctrl-btn" id="nextStepBtn" title="خطوة للأمام (Space / →)">التالي ⏭</button>
+              <button class="ctrl-btn" id="resetBtn">↺ إعادة</button>
+            </div>
+            <div class="ctrl-group">
+              <label class="speed-lbl">السرعة: <span id="speedVal" dir="ltr">1.00x</span>
+                <input type="range" id="speedSlider" min="0.25" max="2.5" step="0.25" value="1" />
+              </label>
+              <button class="ctrl-btn" id="toggleRevealBtn">👁 إخفاء النتيجة</button>
+              <button class="ctrl-btn accent" id="presentBtn">⛶ وضع العرض</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    /* ==================== بنك الأسئلة الكامل (Q1 – Q30) ==================== */
+    const QS = [
+      {
+        id: 'Q1', section: 'الملزمة 1 — Regular Expressions', src: 'HW — ص 4', type: 're',
+        title: 'انتماء السلسلة للتعبير المنتظم (dabc)',
+        prompt: 'Does the string dabc belong to L(ab*c + d*) or to L((ab*c + d)*)?',
+        key: 'ab*c ⇒ a b^k c (k≥0) | d* ⇒ d^k (k≥0) | * تكرار صفراً فأكثر',
+        defaultInput: 'dabc', presets: ['dabc', 'abbc', 'ddd', 'dabd'],
+        theorySteps: [
+          { t: 'الخطوة 1: تحليل التعبير الأول (ab*c + d*)', m: 'ab*c  OR  d*', e: 'علامة (+) تعني اختيار فرع واحد فقط: إما كلمة تبدأ بـ a وتنتهي بـ c، أو كلمة كلها حروف d فقط.' },
+          { t: 'الخطوة 2: فحص dabc على التعبير الأول', m: 'dabc ∉ L(ab*c + d*)', e: 'السلسلة تبدأ بـ d ثم يتبعها abc، وهذا لا يطابق الفرع الأول ولا الثاني.' },
+          { t: 'الخطوة 3: تحليل التعبير الثاني ((ab*c + d)*)', m: '(d)¹ · (a b¹ c)¹', e: 'النجمة الخارجية تسمح بتكرار الاختيار بين (ab*c) و(d) بأي ترتيب؛ نختار d أولاً ثم abc.' },
+          { t: 'الخطوة 4: النتيجة النهائية', m: 'dabc ∈ L((ab*c + d)*)', e: 'إذن السلسلة تنتمي للتعبير الثاني فقط ولا تنتمي للأول.' }
+        ],
+        table: { headers: ['Regular Expression', 'Matching (dabc)', 'Result'], rows: [['ab*c + d*', 'إما ab*c أو d* مرة واحدة', 'dabc ∉ L'], ['(ab*c + d)*', 'd · (a b¹ c) = (d)¹(ab¹c)¹', 'dabc ∈ L']] }
+      },
+      {
+        id: 'Q2', section: 'الملزمة 2 — Grammars & Derivation', src: 'Example 1 — ص 5 (مصحّح)', type: 'grammar',
+        title: 'اشتقاق السلسلة 000#111 ورسم الشجرة',
+        prompt: 'Derive the string 000#111 from G = ({A,B}, {0,1,#}, A, P): A → 0A1 | B, B → # and draw the parse tree.',
+        key: 'G = ({A,B}, {0,1,#}, A, P) | تصحيح خطأ الملزمة: الخطوة الرابعة هي 000B111 وليست 000B11',
+        defaultInput: '000#111', presets: ['000#111', '0#1', '#', '00#1'],
+        grammarKind: '0A1_hash',
+        theorySteps: [
+          { t: 'الخطوة 1: البدء برمز البداية A', m: 'A ⇒ 0A1', e: 'نطبق القاعدة التكرارية A → 0A1 لتوليد أول صفر من اليسار وأول واحد من اليمين.' },
+          { t: 'الخطوة 2: تكرار التوسيع ثلاث مرات', m: '0A1 ⇒ 00A11 ⇒ 000A111', e: 'نكرر نفس القاعدة حتى نحصل على ثلاثة أصفار يساراً وثلاثة آحاد يميناً.' },
+          { t: 'الخطوة 3: الانتقال إلى B (مصحّح)', m: '000A111 ⇒ 000B111', e: 'نستبدل A بـ B لإنهاء التكرار (مصحّح من الخطأ المطبعي 000B11 بالملزمة).' },
+          { t: 'الخطوة 4: تعويض الرمز الوسطي #', m: '000B111 ⇒ 000#111', e: 'نستبدل B بالمحطة # فنحصل على السلسلة المطلوبة 000#111 ∈ L(G).' }
+        ],
+        table: { headers: ['Production Rule', 'Purpose'], rows: [['A → 0A1', 'إضافة 0 يساراً و 1 يميناً بتوازن'], ['A → B', 'إيقاف التكرار عند المنتصف'], ['B → #', 'توليد الرمز الفاصل #']] }
+      },
+      {
+        id: 'Q3', section: 'الملزمة 2 — Grammars & Derivation', src: 'Example 2 (L1) — ص 6', type: 'grammar',
+        title: 'قواعد اللغة L1 = {a^n b^n | n ≥ 0}',
+        prompt: 'Write a grammar for L1 = {a^n b^n | n ≥ 0} with the 4-tuple and draw the parse tree for aabb.',
+        key: 'G1 = ({A}, {a,b}, A, P1) | P1: A → aAb | ε',
+        defaultInput: 'aabb', presets: ['aabb', 'ab', 'aaabbb', 'aab'],
+        grammarKind: 'anbn',
+        theorySteps: [
+          { t: 'الخطوة 1: تعريف القاعدة المتوازنة', m: 'A → aAb | ε', e: 'كل استدعاء لـ aAb يضيف a من اليسار و b من اليمين لضمان تساوي العددين.' },
+          { t: 'الخطوة 2: شرط التوقف (n ≥ 0)', m: 'A → ε', e: 'لأن n قد تساوي صفراً، نجعل حالة التوقف هي السلسلة الفارغة ε.' },
+          { t: 'الخطوة 3: اشتقاق السلسلة aabb', m: 'A ⇒ aAb ⇒ aaAbb ⇒ aabb', e: 'نطبق aAb مرتين ثم نعوض A بـ ε لنحصل على aabb.' }
+        ],
+        table: { headers: ['4-Tuple', 'Definition'], rows: [['V (Variables)', '{A}'], ['Σ (Terminals)', '{a, b}'], ['S (Start)', 'A'], ['P (Rules)', 'A → aAb | ε']] }
+      },
+      {
+        id: 'Q4', section: 'الملزمة 3 — DFA / NDFA & Conversion', src: 'Example — ص 11–12', type: 'dfa',
+        title: 'رسم مخطط DFA من جدول الانتقالات',
+        prompt: 'Draw the state diagram of the DFA: Q = {a, b, c}, Σ = {0, 1}, q0 = a, F = {c}.',
+        key: 'Start: a | Final: c (*c بحرف صغير موحّد)',
+        defaultInput: '10', presets: ['10', '110', '0101', '100'],
+        start: 'a', finals: ['c'],
+        nodes: [
+          { id: 'a', x: 140, y: 170 }, { id: 'b', x: 350, y: 170 }, { id: 'c', x: 560, y: 170, final: true }
+        ],
+        edges: [
+          { from: 'a', to: 'a', syms: ['0'], label: '0', loop: 'top' },
+          { from: 'a', to: 'b', syms: ['1'], label: '1', curve: -36 },
+          { from: 'b', to: 'a', syms: ['1'], label: '1', curve: -36 },
+          { from: 'b', to: 'c', syms: ['0'], label: '0', curve: -36 },
+          { from: 'c', to: 'b', syms: ['0'], label: '0', curve: -36 },
+          { from: 'c', to: 'c', syms: ['1'], label: '1', loop: 'bottom' }
+        ],
+        viewBox: '0 0 700 320',
+        theorySteps: [
+          { t: 'الخطوة 1: تعيين الحالات والبداية والنهاية', m: 'Q={a,b,c}, q0=a, F={c}', e: 'نرسم 3 دوائر؛ سهم داخل إلى a ودائرة مزدوجة للحالة النهائية c.' },
+          { t: 'الخطوة 2: نقل انتقالات a و b', m: 'δ(a,0)=a, δ(a,1)=b | δ(b,0)=c, δ(b,1)=a', e: 'الحالة a تبقى عند 0 وتذهب إلى b عند 1، وb تذهب إلى c عند 0 وترجع إلى a عند 1.' },
+          { t: 'الخطوة 3: نقل انتقالات c', m: 'δ(c,0)=b, δ(c,1)=c', e: 'تبقى c في مكانها عند 1 (حلقة سفلية واضحة) وتعود إلى b عند 0.' }
+        ],
+        table: { headers: ['Present State', 'Input 0', 'Input 1'], rows: [['→ a', 'a', 'b'], ['b', 'c', 'a'], ['* c', 'b', 'c']] }
+      },
+      {
+        id: 'Q5', section: 'الملزمة 3 — DFA / NDFA & Conversion', src: 'Example 1 — ص 14–15 (مصحّح)', type: 'dfa',
+        title: 'تحويل NDFA إلى DFA مكافئ (4 حالات فقط)',
+        prompt: 'Convert the NDFA with states (q0, q1, q2) to an equivalent DFA and write its Regular Expression.',
+        key: 'تصحيح جوهري: الـ DFA المكافئ فيه 4 حالات فقط وليس 6 | RE = a*abb* = a+b+',
+        defaultInput: 'aabbb', presets: ['aabbb', 'ab', 'abab', 'bbb'],
+        start: '[q0]', finals: ['[q2]'],
+        nodes: [
+          { id: '[q0]', x: 120, y: 125, rx: 34 },
+          { id: '[q0,q1]', x: 330, y: 125, rx: 46 },
+          { id: '[q2]', x: 550, y: 125, rx: 34, final: true },
+          { id: 'Ø', x: 330, y: 275, rx: 28 }
+        ],
+        edges: [
+          { from: '[q0]', to: '[q0,q1]', syms: ['a'], label: 'a' },
+          { from: '[q0]', to: 'Ø', syms: ['b'], label: 'b', curve: 18 },
+          { from: '[q0,q1]', to: '[q0,q1]', syms: ['a'], label: 'a', loop: 'top' },
+          { from: '[q0,q1]', to: '[q2]', syms: ['b'], label: 'b' },
+          { from: '[q2]', to: '[q2]', syms: ['b'], label: 'b', loop: 'top' },
+          { from: '[q2]', to: 'Ø', syms: ['a'], label: 'a', curve: -18 },
+          { from: 'Ø', to: 'Ø', syms: ['a','b'], label: 'a,b', loop: 'bottom' }
+        ],
+        viewBox: '0 0 680 365',
+        theorySteps: [
+          { t: 'الخطوة 1: البدء بالحالة الابتدائية [q0]', m: 'δ([q0],a)=[q0,q1], δ([q0],b)=Ø', e: 'في الـ NDFA الأصلي q0 تذهب بـ a إلى {q0,q1} ولا تملك انتقالاً لـ b فتذهب إلى الحالة الميتة Ø.' },
+          { t: 'الخطوة 2: حساب انتقالات [q0,q1]', m: 'a → [q0,q1] | b → [q2]', e: 'اتحاد انتقالات q0 و q1 عند a يعطي [q0,q1] نفسها، وعند b يعطي [q2].' },
+          { t: 'الخطوة 3: حساب انتقالات [q2] و Ø', m: '[q2]: b→[q2], a→Ø | Ø: a,b→Ø', e: 'تكتمل 4 حالات فقط بدون أي حالة جديدة، وبذلك تُرفض سلاسل مثل abab وتُقبل a+b+.' }
+        ],
+        table: { headers: ['DFA State', 'a', 'b'], rows: [['→ [q0]', '[q0,q1]', 'Ø'], ['[q0,q1]', '[q0,q1]', '[q2]'], ['* [q2]', 'Ø', '[q2]'], ['Ø', 'Ø', 'Ø']] }
+      },
+      {
+        id: 'Q6', section: 'الملزمة 3 — DFA / NDFA & Conversion', src: 'HW 4 — ص 17', type: 'dfa',
+        title: 'تحويل NDFA ذي الجدول (p,q,r,s) إلى DFA',
+        prompt: 'Convert the NDFA given by the table (p, q, r, s) to an equivalent DFA (8 reachable states).',
+        key: 'NDFA: →p:({p,q},{p}), q:({r},{r}), r:({s},Ø), *s:({s},{s})',
+        defaultInput: '000', presets: ['000', '0100', '10001', '011'],
+        start: '[p]', finals: ['[p,q,r,s]','[p,q,s]','[p,r,s]','[p,s]'],
+        nodes: [
+          { id: '[p]', x: 95, y: 125, rx: 32 },
+          { id: '[p,q]', x: 265, y: 125, rx: 36 },
+          { id: '[p,q,r]', x: 455, y: 125, rx: 42 },
+          { id: '[p,r]', x: 645, y: 125, rx: 36 },
+          { id: '[p,q,r,s]', x: 140, y: 300, rx: 52, final: true },
+          { id: '[p,q,s]', x: 345, y: 300, rx: 44, final: true },
+          { id: '[p,r,s]', x: 530, y: 300, rx: 44, final: true },
+          { id: '[p,s]', x: 700, y: 300, rx: 36, final: true }
+        ],
+        edges: [
+          { from: '[p]', to: '[p]', syms: ['1'], label: '1', loop: 'top' },
+          { from: '[p]', to: '[p,q]', syms: ['0'], label: '0' },
+          { from: '[p,q]', to: '[p,q,r]', syms: ['0'], label: '0' },
+          { from: '[p,q]', to: '[p,r]', syms: ['1'], label: '1', curve: -65 },
+          { from: '[p,q,r]', to: '[p,q,r,s]', syms: ['0'], label: '0', curve: 18 },
+          { from: '[p,q,r]', to: '[p,r]', syms: ['1'], label: '1' },
+          { from: '[p,r]', to: '[p,q,s]', syms: ['0'], label: '0', curve: -18 },
+          { from: '[p,r]', to: '[p]', syms: ['1'], label: '1', curve: 115 },
+          { from: '[p,q,r,s]', to: '[p,q,r,s]', syms: ['0'], label: '0', loop: 'bottom' },
+          { from: '[p,q,r,s]', to: '[p,r,s]', syms: ['1'], label: '1', curve: 70 },
+          { from: '[p,q,s]', to: '[p,q,r,s]', syms: ['0'], label: '0', curve: -26 },
+          { from: '[p,q,s]', to: '[p,r,s]', syms: ['1'], label: '1', curve: -26 },
+          { from: '[p,r,s]', to: '[p,q,s]', syms: ['0'], label: '0', curve: -26 },
+          { from: '[p,r,s]', to: '[p,s]', syms: ['1'], label: '1' },
+          { from: '[p,s]', to: '[p,q,s]', syms: ['0'], label: '0', curve: -75 },
+          { from: '[p,s]', to: '[p,s]', syms: ['1'], label: '1', loop: 'bottom' }
+        ],
+        viewBox: '0 0 800 430',
+        theorySteps: [
+          { t: 'الخطوة 1: استخراج الحالات غير النهائية', m: '[p] → [p,q] → [p,q,r] و [p,r]', e: 'نبدأ بـ [p] ونأخذ اتحاد الانتقالات لكل مجموعة حتى نصل إلى حالة تحتوي على s.' },
+          { t: 'الخطوة 2: استخراج الحالات النهائية (تضم s)', m: '[p,q,r,s], [p,q,s], [p,r,s], [p,s]', e: 'لأن s حالة نهائية ولها حلقة على 0 و 1، فإن أي مجموعة تحتوي s تبقى نهائية دائماً.' },
+          { t: 'الخطوة 3: لغة الآلة', m: 'كل سلسلة تحتوي المقطع 000 أو 010', e: 'بمجرد تحقق الشرط تدخل الآلة الصف السفلي (الحالات النهائية الأربع) وتبقى مقبولة.' }
+        ],
+        table: { headers: ['DFA State', '0', '1'], rows: [['→ [p]', '[p,q]', '[p]'], ['[p,q]', '[p,q,r]', '[p,r]'], ['[p,q,r]', '[p,q,r,s]', '[p,r]'], ['[p,r]', '[p,q,s]', '[p]'], ['* [p,q,r,s]', '[p,q,r,s]', '[p,r,s]'], ['* [p,q,s]', '[p,q,r,s]', '[p,r,s]'], ['* [p,r,s]', '[p,q,s]', '[p,s]'], ['* [p,s]', '[p,q,s]', '[p,s]']] }
+      },
+      {
+        id: 'Q7', section: 'الملزمة 4 — FA as an Acceptor', src: 'Example 3 — ص 15 (مصحّح)', type: 'dfa',
+        title: 'قبول عدد زوجي من 0 وعدد زوجي من 1',
+        prompt: 'Design an FA over {0,1} accepting strings with an even number of 0s and even number of 1s. Test: 01, 1000, 0000, 111, 110101.',
+        key: 'q0=(even,even)* | q1=(odd 0,even 1) | q2=(even 0,odd 1) | q3=(odd,odd) — تصحيح: 1000 تصل q3 (مرفوضة)',
+        defaultInput: '110101', presets: ['110101', '0000', '1000', '01', '111'],
+        start: 'q0', finals: ['q0'],
+        nodes: [
+          { id: 'q0', x: 190, y: 100, final: true }, { id: 'q1', x: 470, y: 100 },
+          { id: 'q2', x: 190, y: 270 }, { id: 'q3', x: 470, y: 270 }
+        ],
+        edges: [
+          { from: 'q0', to: 'q1', syms: ['0'], label: '0', curve: -28 },
+          { from: 'q1', to: 'q0', syms: ['0'], label: '0', curve: -28 },
+          { from: 'q2', to: 'q3', syms: ['0'], label: '0', curve: -28 },
+          { from: 'q3', to: 'q2', syms: ['0'], label: '0', curve: -28 },
+          { from: 'q0', to: 'q2', syms: ['1'], label: '1', curve: -28 },
+          { from: 'q2', to: 'q0', syms: ['1'], label: '1', curve: -28 },
+          { from: 'q1', to: 'q3', syms: ['1'], label: '1', curve: -28 },
+          { from: 'q3', to: 'q1', syms: ['1'], label: '1', curve: -28 }
+        ],
+        viewBox: '0 0 660 370',
+        theorySteps: [
+          { t: 'الخطوة 1: تمثيل زوجية/فردية الرمزين بـ 4 حالات', m: '(even/odd 0, even/odd 1)', e: 'نحتاج 4 حالات تغطي كل الاحتمالات، وتكون q0 (زوجي، زوجي) هي البداية والنهاية معاً.' },
+          { t: 'الخطوة 2: الانتقال الأفقي لـ 0 والعمودي لـ 1', m: '0 يبدّل يمين/يسار | 1 يبدّل أعلى/أسفل', e: 'كل قراءة لـ 0 تعكس زوجية الأصفار، وكل قراءة لـ 1 تعكس زوجية الآحاد.' },
+          { t: 'الخطوة 3: تصحيح سلسلة 1000 من الملزمة', m: '1000: q0→q2→q3→q2→q3 (Rejected)', e: 'السلسلة 1000 تحتوي على واحدٍ واحدٍ (فردي) وثلاثة أصفار (فردي) فتنتهي في q3 وتُرفض.' }
+        ],
+        table: { headers: ['State', '0', '1', 'Parity (0, 1)'], rows: [['→* q0', 'q1', 'q2', '(even, even)'], ['q1', 'q0', 'q3', '(odd, even)'], ['q2', 'q3', 'q0', '(even, odd)'], ['q3', 'q2', 'q1', '(odd, odd)']] }
+      },
+      {
+        id: 'Q8', section: 'الملزمة 4 — FA as an Acceptor', src: 'HW 1 — ص 17', type: 'nfa',
+        title: 'تصميم NFA للسلاسل المنتهية بـ 01',
+        prompt: 'Design an NFA over Σ = {0, 1} that accepts all strings ending with 01.',
+        key: 'RE = (0 + 1)* 01 | غير حتمية عند قراءة 0 في q0',
+        defaultInput: '1001', presets: ['1001', '01', '010', '111'],
+        start: 'q0', finals: ['q2'],
+        nodes: [
+          { id: 'q0', x: 140, y: 170 }, { id: 'q1', x: 350, y: 170 }, { id: 'q2', x: 560, y: 170, final: true }
+        ],
+        edges: [
+          { from: 'q0', to: 'q0', syms: ['0','1'], label: '0,1', loop: 'top' },
+          { from: 'q0', to: 'q1', syms: ['0'], label: '0' },
+          { from: 'q1', to: 'q2', syms: ['1'], label: '1' }
+        ],
+        viewBox: '0 0 700 300',
+        theorySteps: [
+          { t: 'الخطوة 1: تخطي أي بادئة عشوائية في q0', m: 'δ(q0, 0/1) ∋ q0', e: 'نضع حلقة (0,1) على q0 لقبول أي تتابع قبل المقطع النهائي 01.' },
+          { t: 'الخطوة 2: تخمين بداية النهاية 01', m: 'q0 -0→ q1 -1→ q2*', e: 'عند قراءة 0 تخمّن الآلة أنه قبل الأخير فتنتقل لـ q1، ثم عند 1 تصل للحالة النهائية q2.' }
+        ],
+        table: { headers: ['Present State', '0', '1'], rows: [['→ q0', '{q0, q1}', '{q0}'], ['q1', 'Ø', '{q2}'], ['* q2', 'Ø', 'Ø']] }
+      },
+      {
+        id: 'Q9', section: 'الملزمة 4 — FA as an Acceptor', src: 'HW 4 — ص 17 (مصحّح)', type: 'dfa',
+        title: 'إيجاد التعبير المنتظم لرسمتَي DFA',
+        prompt: 'Find the regular expressions (RE) of DFA (1) [RE = (a+b)+] and DFA (2) [RE = a*b].',
+        key: 'تصحيح جوهري لـ DFA(1): الناتج هو (a+b)+ وليس (a+b)* لأن q0 غير نهائية | DFA(2): RE = a*b',
+        defaultInput: 'abaa', presets: ['abaa', 'b', 'aab (DFA2)', 'abb (DFA2)'],
+        start: 'q0', finals: ['q1','q2'],
+        altMachine: {
+          label: 'DFA (2): a*b', start: 'q0', finals: ['q1'],
+          nodes: [{ id: 'q0', x: 140, y: 170 }, { id: 'q1', x: 350, y: 170, final: true }, { id: 'q2', x: 560, y: 170 }],
+          edges: [
+            { from: 'q0', to: 'q0', syms: ['a'], label: 'a', loop: 'top' },
+            { from: 'q0', to: 'q1', syms: ['b'], label: 'b' },
+            { from: 'q1', to: 'q2', syms: ['a','b'], label: 'a,b' },
+            { from: 'q2', to: 'q2', syms: ['a','b'], label: 'a,b', loop: 'top' }
+          ], viewBox: '0 0 700 300'
+        },
+        nodes: [
+          { id: 'q0', x: 130, y: 180 }, { id: 'q1', x: 350, y: 110, final: true }, { id: 'q2', x: 560, y: 220, final: true }
+        ],
+        edges: [
+          { from: 'q0', to: 'q1', syms: ['a'], label: 'a' },
+          { from: 'q0', to: 'q2', syms: ['b'], label: 'b' },
+          { from: 'q1', to: 'q1', syms: ['b'], label: 'b', loop: 'top' },
+          { from: 'q1', to: 'q2', syms: ['a'], label: 'a' },
+          { from: 'q2', to: 'q2', syms: ['a','b'], label: 'a,b', loop: 'top' }
+        ],
+        viewBox: '0 0 700 320',
+        theorySteps: [
+          { t: 'الخطوة 1: استخراج مسارات القبول في DFA (1)', m: 'ab* + ab*a(a+b)* + b(a+b)*', e: 'قراءة حرف واحد على الأقل (a أو b) تنقلنا إلى q1 أو q2 وكلاهما حالتان نهائيتان.' },
+          { t: 'الخطوة 2: تبسيط DFA (1) وتصحيح الأس', m: 'RE = (a + b)+', e: 'لأن الحالة الابتدائية q0 ليست نهائية فالسلسلة الفارغة ε مرفوضة، لذا الناتج (a+b)+ وليس *.' },
+          { t: 'الخطوة 3: استخراج تعبير DFA (2)', m: 'RE = a*b', e: 'أي عدد من a في q0 ثم حرف b واحد ينقلنا للنهائية q1، وأي حرف بعدها يذهب لحالة ميتة q2.' }
+        ],
+        table: { headers: ['Machine', 'Accepted Paths', 'Simplified RE'], rows: [['DFA (1)', 'ab* + ab*a(a+b)* + b(a+b)*', '(a + b)+'], ['DFA (2)', 'a* ثم b واحدة فقط', 'a*b']] }
+      },
+      {
+        id: 'Q10', section: 'الملزمة 5 — Moore Machine', src: 'HW — ص 24', type: 'moore',
+        title: 'آلة Moore لعدّ المقطع aab',
+        prompt: 'Trace abaab and aabaabaaababaab on the Moore machine that counts occurrences of substring aab.',
+        key: 'خرج Moore مرتبط بالحالة (q3 تُخرج 1 عند اكتمال aab والبقية 0)',
+        defaultInput: 'abaab', presets: ['abaab', 'aabaabaaababaab', 'aaab'],
+        start: 'q0', outputs: { q0: '0', q1: '0', q2: '0', q3: '1' },
+        nodes: [
+          { id: 'q0', label: 'q0/0', x: 110, y: 175 }, { id: 'q1', label: 'q1/0', x: 285, y: 175 },
+          { id: 'q2', label: 'q2/0', x: 465, y: 175 }, { id: 'q3', label: 'q3/1', x: 645, y: 175 }
+        ],
+        edges: [
+          { from: 'q0', to: 'q0', syms: ['b'], label: 'b', loop: 'top' },
+          { from: 'q0', to: 'q1', syms: ['a'], label: 'a', curve: -26 },
+          { from: 'q1', to: 'q0', syms: ['b'], label: 'b', curve: -26 },
+          { from: 'q1', to: 'q2', syms: ['a'], label: 'a' },
+          { from: 'q2', to: 'q2', syms: ['a'], label: 'a', loop: 'top' },
+          { from: 'q2', to: 'q3', syms: ['b'], label: 'b' },
+          { from: 'q3', to: 'q1', syms: ['a'], label: 'a', curve: -70 },
+          { from: 'q3', to: 'q0', syms: ['b'], label: 'b', curve: -135 }
+        ],
+        viewBox: '0 0 755 370',
+        theorySteps: [
+          { t: 'الخطوة 1: تتبّع بناء المقطع aab', m: 'q0 -a→ q1 -a→ q2 -b→ q3(1)', e: 'كل حالة تحفظ كم حرفاً طابقناه من aab؛ وعند وصول q3 يخرج الرقم 1.' },
+          { t: 'الخطوة 2: التعامل مع تكرار a في q2', m: 'δ(q2, a) = q2', e: 'إذا قرأنا a ثالثة في q2 نبقى في q2 لأن آخر حرفين ما زالا aa.' },
+          { t: 'الخطوة 3: نتيجة السلسلتين', m: 'abaab → 000001 | الثانية → أربعة آحاد', e: 'طول الخرج في آلة Moore يساوي (طول الدخل + 1) بسبب خرج الحالة الابتدائية.' }
+        ],
+        table: { headers: ['State', 'a', 'b', 'Output'], rows: [['→ q0', 'q1', 'q0', '0'], ['q1', 'q2', 'q0', '0'], ['q2', 'q2', 'q3', '0'], ['q3', 'q1', 'q0', '1']] }
+      },
+      {
+        id: 'Q11', section: 'الملزمة 5 — Moore Machine', src: 'HW 1 — ص 27', type: 'moore',
+        title: 'آلة Moore لإخراج 1 عند aa أو bb',
+        prompt: 'Design a Moore machine over {a,b} that outputs 1 for every double letter (aa or bb) and 0 otherwise.',
+        key: 'q3/1 (نهاية aa) | q4/1 (نهاية bb) | مثال abba → 00010 (بدون البداية: 0010)',
+        defaultInput: 'abba', presets: ['abba', 'aaabb', 'abab'],
+        start: 'q0', outputs: { q0: '0', q1: '0', q2: '0', q3: '1', q4: '1' },
+        nodes: [
+          { id: 'q0', label: 'q0/0', x: 110, y: 195 },
+          { id: 'q1', label: 'q1/0', x: 310, y: 105 }, { id: 'q3', label: 'q3/1', x: 545, y: 105 },
+          { id: 'q2', label: 'q2/0', x: 310, y: 285 }, { id: 'q4', label: 'q4/1', x: 545, y: 285 }
+        ],
+        edges: [
+          { from: 'q0', to: 'q1', syms: ['a'], label: 'a' },
+          { from: 'q0', to: 'q2', syms: ['b'], label: 'b' },
+          { from: 'q1', to: 'q3', syms: ['a'], label: 'a' },
+          { from: 'q1', to: 'q2', syms: ['b'], label: 'b', curve: -26 },
+          { from: 'q2', to: 'q1', syms: ['a'], label: 'a', curve: -26 },
+          { from: 'q2', to: 'q4', syms: ['b'], label: 'b' },
+          { from: 'q3', to: 'q3', syms: ['a'], label: 'a', loop: 'top' },
+          { from: 'q3', to: 'q2', syms: ['b'], label: 'b', curve: -32 },
+          { from: 'q4', to: 'q4', syms: ['b'], label: 'b', loop: 'bottom' },
+          { from: 'q4', to: 'q1', syms: ['a'], label: 'a', curve: 32 }
+        ],
+        viewBox: '0 0 670 390',
+        theorySteps: [
+          { t: 'الخطوة 1: فرع لحرف a وفرع لحرف b', m: 'q0 -a→ q1/0 | q0 -b→ q2/0', e: 'بعد أول حرف ننتظر الحرف الثاني لمعرفة هل تكرر أم لا.' },
+          { t: 'الخطوة 2: حالتا التكرار q3/1 و q4/1', m: 'q1 -a→ q3/1 | q2 -b→ q4/1', e: 'عند تكرر نفس الحرف ننتقل لحالة تُخرج 1 وتبقى فيها بحلقة ذاتية ما دام الحرف يتكرر.' },
+          { t: 'الخطوة 3: التبديل عند تغيّر الحرف', m: 'q3 -b→ q2/0 | q4 -a→ q1/0', e: 'إذا جاء الحرف المخالف نرجع مباشرة لحالة الحرف الفردي المقابلة بخرج 0.' }
+        ],
+        table: { headers: ['State', 'a', 'b', 'Out'], rows: [['→ q0', 'q1', 'q2', '0'], ['q1', 'q3', 'q2', '0'], ['q2', 'q1', 'q4', '0'], ['q3', 'q3', 'q2', '1'], ['q4', 'q1', 'q4', '1']] }
+      },
+      {
+        id: 'Q12', section: 'الملزمة 5 — Moore Machine', src: 'HW 2 — ص 27', type: 'moore',
+        title: 'آلة Moore لإخراج A عند 10 و B عند 11',
+        prompt: 'Design a Moore machine over {0,1} that outputs A if ending with 10, B if ending with 11, and C otherwise.',
+        key: 'q2/A (نهاية 10) | q3/B (نهاية 11) | q0/C, q1/C (غير ذلك)',
+        defaultInput: '11010', presets: ['11010', '0011', '101'],
+        start: 'q0', outputs: { q0: 'C', q1: 'C', q2: 'A', q3: 'B' },
+        nodes: [
+          { id: 'q0', label: 'q0/C', x: 145, y: 120 }, { id: 'q1', label: 'q1/C', x: 475, y: 120 },
+          { id: 'q2', label: 'q2/A', x: 145, y: 280 }, { id: 'q3', label: 'q3/B', x: 475, y: 280 }
+        ],
+        edges: [
+          { from: 'q0', to: 'q0', syms: ['0'], label: '0', loop: 'top' },
+          { from: 'q0', to: 'q1', syms: ['1'], label: '1' },
+          { from: 'q1', to: 'q2', syms: ['0'], label: '0', curve: -26 },
+          { from: 'q1', to: 'q3', syms: ['1'], label: '1' },
+          { from: 'q2', to: 'q0', syms: ['0'], label: '0' },
+          { from: 'q2', to: 'q1', syms: ['1'], label: '1', curve: -26 },
+          { from: 'q3', to: 'q2', syms: ['0'], label: '0' },
+          { from: 'q3', to: 'q3', syms: ['1'], label: '1', loop: 'bottom' }
+        ],
+        viewBox: '0 0 630 390',
+        theorySteps: [
+          { t: 'الخطوة 1: تذكر أول 1 في q1/C', m: 'q0 -1→ q1/C', e: 'كلا المقطعين المطلوبين (10 و 11) يبدآن بـ 1؛ لذا نذهب إلى q1 عند قراءة 1.' },
+          { t: 'الخطوة 2: التفرع إلى A و B', m: 'q1 -0→ q2/A | q1 -1→ q3/B', e: 'إذا تلا الـ 1 صفر نخرج A (نهاية 10)، وإذا تلاه 1 نخرج B (نهاية 11).' },
+          { t: 'الخطوة 3: استمرارية القراءة من q2 و q3', m: 'q3 -0→ q2/A, q3 -1→ q3/B', e: 'في q3 آخر رقم هو 1، لذا 0 جديد يعطي 10 (q2) و 1 جديد يبقي النهاية 11 (q3).' }
+        ],
+        table: { headers: ['State', '0', '1', 'Out'], rows: [['→ q0', 'q0', 'q1', 'C'], ['q1', 'q2', 'q3', 'C'], ['q2', 'q0', 'q1', 'A'], ['q3', 'q2', 'q3', 'B']] }
+      },
+      {
+        id: 'Q13', section: 'الملزمة 6 — Mealy Machine', src: 'HW 2 — ص 31 (مصحّح)', type: 'mealy',
+        title: 'آلة Mealy لطباعة a عند ظهور 01',
+        prompt: 'Design a Mealy machine that prints a whenever the sequence 01 is encountered, and 0 otherwise.',
+        key: 'خرج Mealy على السهم (دخل/خرج) | طول الخرج = طول الدخل (00101 → 00a0a)',
+        defaultInput: '00101', presets: ['00101', '0101', '1100'],
+        start: 'q0',
+        nodes: [{ id: 'q0', x: 180, y: 175 }, { id: 'q1', x: 480, y: 175 }],
+        edges: [
+          { from: 'q0', to: 'q0', syms: ['1'], out: '0', label: '1/0', loop: 'top' },
+          { from: 'q0', to: 'q1', syms: ['0'], out: '0', label: '0/0', curve: -36 },
+          { from: 'q1', to: 'q1', syms: ['0'], out: '0', label: '0/0', loop: 'top' },
+          { from: 'q1', to: 'q0', syms: ['1'], out: 'a', label: '1/a', curve: -36 }
+        ],
+        viewBox: '0 0 660 310',
+        theorySteps: [
+          { t: 'الخطوة 1: حالتان فقط تكفيان في Mealy', m: 'q0 (بداية/آخر رمز 1) | q1 (آخر رمز 0)', e: 'لأن الخرج يُكتب على السهم نحتاج حالتين فقط بدل 3 في Moore.' },
+          { t: 'الخطوة 2: طباعة a على سهم العودة', m: 'q1 --(1/a)--> q0', e: 'بمجرد قراءة 1 ونحن في q1 (حيث السابق 0) نطبع a فوراً ونرجع لـ q0.' }
+        ],
+        table: { headers: ['Present State', 'Input 0 (Next/Out)', 'Input 1 (Next/Out)'], rows: [['→ q0', 'q1 / 0', 'q0 / 0'], ['q1', 'q1 / 0', 'q0 / a']] }
+      },
+      {
+        id: 'Q14', section: 'الملزمة 6 — Mealy Machine', src: 'HW 3 — ص 31', type: 'mealy',
+        title: 'آلة Mealy للنهاية بـ aa أو bb',
+        prompt: 'Design a Mealy machine over {a,b} that outputs 1 when ending with aa or bb, and 0 otherwise.',
+        key: 'aabb → 0101 | الحلقة العلوية على q1 تحمل (a/1) كاملة غير مقصوصة',
+        defaultInput: 'aabb', presets: ['aabb', 'aaab', 'abab'],
+        start: 'q0',
+        nodes: [{ id: 'q0', x: 140, y: 185 }, { id: 'q1', x: 430, y: 105 }, { id: 'q2', x: 430, y: 270 }],
+        edges: [
+          { from: 'q0', to: 'q1', syms: ['a'], out: '0', label: 'a/0' },
+          { from: 'q0', to: 'q2', syms: ['b'], out: '0', label: 'b/0' },
+          { from: 'q1', to: 'q1', syms: ['a'], out: '1', label: 'a/1', loop: 'top' },
+          { from: 'q1', to: 'q2', syms: ['b'], out: '0', label: 'b/0', curve: -28 },
+          { from: 'q2', to: 'q1', syms: ['a'], out: '0', label: 'a/0', curve: -28 },
+          { from: 'q2', to: 'q2', syms: ['b'], out: '1', label: 'b/1', loop: 'bottom' }
+        ],
+        viewBox: '0 0 600 380',
+        theorySteps: [
+          { t: 'الخطوة 1: حفظ آخر حرف مقروء', m: 'q1 (آخر حرف a) | q2 (آخر حرف b)', e: 'تنتقل q0 إلى q1 بخرج 0 عند a، وإلى q2 بخرج 0 عند b.' },
+          { t: 'الخطوة 2: إخراج 1 على الحلقات الذاتية', m: 'q1--(a/1)-->q1 | q2--(b/1)-->q2', e: 'تكرر نفس الحرف يبقي الآلة في نفس الحالة ويُخرج 1 مباشرة.' }
+        ],
+        table: { headers: ['Present State', 'Input a', 'Input b'], rows: [['→ q0', 'q1 / 0', 'q2 / 0'], ['q1', 'q1 / 1', 'q2 / 0'], ['q2', 'q1 / 0', 'q2 / 1']] }
+      },
+      {
+        id: 'Q15', section: 'الملزمة 7 — Ambiguous Grammar', src: 'HW 1 — ص 49', type: 'grammar',
+        title: 'فحص غموض S → aSbS | bSaS | ε',
+        prompt: 'Check whether the grammar S → aSbS | bSaS | ε is ambiguous or not (test string: abab).',
+        key: 'Ambiguous Grammar — شجرتا اشتقاق مختلفتان للسلسلة abab',
+        defaultInput: 'abab', presets: ['abab', 'ab', 'aabb', 'aba'],
+        grammarKind: 'ambig_ab',
+        theorySteps: [
+          { t: 'الخطوة 1: اختيار سلسلة اختبار متوازنة', m: 'w = abab', e: 'القاعدة تولّد كل السلاسل التي فيها عدد a يساوي عدد b؛ نختبر abab.' },
+          { t: 'الخطوة 2: الاشتقاق الأيسر الأول', m: 'S ⇒ aSbS ⇒ abS ⇒ abaSbS ⇒ ababS ⇒ abab', e: 'هنا أخذنا S الأولى كـ ε ووسّعنا S الثانية إلى aSbS.' },
+          { t: 'الخطوة 3: الاشتقاق الأيسر الثاني', m: 'S ⇒ aSbS ⇒ abSaSbS ⇒ abaSbS ⇒ ababS ⇒ abab', e: 'هنا وسّعنا S الأولى إلى bSaS فتنتج شجرة مختلفة تماماً ← إذن القاعدة غامضة.' }
+        ],
+        table: { headers: ['Derivation', 'Steps'], rows: [['Leftmost (1)', 'S ⇒ aSbS ⇒ abS ⇒ abaSbS ⇒ ababS ⇒ abab'], ['Leftmost (2)', 'S ⇒ aSbS ⇒ abSaSbS ⇒ abaSbS ⇒ ababS ⇒ abab']] }
+      },
+      {
+        id: 'Q16', section: 'الملزمة 7 — Ambiguous Grammar', src: 'HW 2 — ص 49', type: 'grammar',
+        title: 'فحص غموض S → AB, A → Aa | a, B → b',
+        prompt: 'Check whether S → AB, A → Aa | a, B → b is ambiguous or not (test string: aab).',
+        key: 'Unambiguous Grammar — L(G) = {a^n b | n ≥ 1} (شجرة وحيدة لكل سلسلة)',
+        defaultInput: 'aab', presets: ['aab', 'ab', 'aaab', 'abb'],
+        grammarKind: 'an_b_unambig',
+        theorySteps: [
+          { t: 'الخطوة 1: تحليل لغة القاعدة', m: 'L(G) = {a^n b | n ≥ 1}', e: 'المتغير A يولّد a+ بتكرار أيسر وحيد (A → Aa | a) والمتغير B يولّد b فقط.' },
+          { t: 'الخطوة 2: إثبات عدم الغموض على aab', m: 'S ⇒ AB ⇒ AaB ⇒ aaB ⇒ aab', e: 'لا يوجد إلا خيار واحد في كل خطوة، فتوجد شجرة اشتقاق وحيدة ← غير غامضة.' }
+        ],
+        table: { headers: ['Rule', 'Behavior'], rows: [['S → AB', 'بداية وحيدة'], ['A → Aa | a', 'تكرار أيسر وحيد بدون تداخل'], ['B → b', 'محطة نهائية وحيدة']] }
+      },
+      {
+        id: 'Q17', section: 'الملزمة 7 — Ambiguous Grammar', src: 'HW 4 — ص 50', type: 'grammar',
+        title: 'فحص وإزالة غموض S → AB | aaB',
+        prompt: 'Check whether S → AB | aaB, A → a | Aa, B → b is ambiguous and remove the ambiguity.',
+        key: 'Ambiguous (على aab) | البديل غير الغامض: S → AB, A → Aa | a, B → b',
+        defaultInput: 'aab', presets: ['aab', 'aaab', 'ab', 'b'],
+        grammarKind: 'ambig_aab',
+        theorySteps: [
+          { t: 'الخطوة 1: إثبات الغموض بالسلسلة aab', m: 'D1: S⇒AB⇒AaB⇒aaB⇒aab | D2: S⇒aaB⇒aab', e: 'السلسلة aab يمكن توليدها بطريقتين مختلفتين: من AB أو مباشرة من aaB.' },
+          { t: 'الخطوة 2: سبب الغموض وإزالته', m: 'حذف الفرع الزائد aaB من S', e: 'الفرع AB يولّد أصلاً aaB، لذا بحذف | aaB تبقى نفس اللغة {a^n b | n≥1} بدون غموض.' }
+        ],
+        table: { headers: ['Status', 'Grammar'], rows: [['الأصلية (غامضة)', 'S → AB | aaB , A → Aa | a , B → b'], ['المكافئة (غير غامضة)', 'S → AB , A → Aa | a , B → b']] }
+      },
+      {
+        id: 'Q18', section: 'الملزمة 7 — Ambiguous Grammar', src: 'HW 5 — ص 50 (مصحّح)', type: 'grammar',
+        title: 'إثبات وإزالة غموض S → ABA',
+        prompt: 'Show that S → ABA, A → aA | ε, B → bB | ε is ambiguous and find an equivalent unambiguous grammar.',
+        key: 'تصحيح الاشتقاقين والاتحاد: L = a* ∪ a*b+a* = a*b*a* | S → A | ABD, B → bB | b',
+        defaultInput: 'a', presets: ['a', 'aba', 'aa', 'abb'],
+        grammarKind: 'ambig_aba',
+        theorySteps: [
+          { t: 'الخطوة 1: إثبات الغموض على السلسلة a (مصحّح)', m: 'D1: S⇒ABA⇒aABA⇒aBA⇒aA⇒a | D2: S⇒ABA⇒BA⇒A⇒aA⇒a', e: 'عندما تولّد B السلسلة الفارغة ε لا نعرف هل الحرف a جاء من A الأولى أم الثانية.' },
+          { t: 'الخطوة 2: إزالة الغموض بفصل وجود b', m: 'S → A | ABD, A → aA|ε, B → bB|b, D → aD|ε', e: 'نجبر B على توليد b واحدة على الأقل (b+) فتكون الحالة الخالية من b منحصرة في A فقط.' }
+        ],
+        table: { headers: ['Branch', 'Generated Language'], rows: [['S → A', 'a* (بدون أي حرف b)'], ['S → ABD', 'a* b+ a* (تحتوي b واحدة على الأقل)'], ['Union', 'a* ∪ a*b+a* = a*b*a* (بدون تداخل)']] }
+      },
+      {
+        id: 'Q19', section: 'الملزمة 8 — Pushdown Automata (PDA)', src: 'HW 1 — ص 9', type: 'pda',
+        title: 'PDA للغة L = {a^n b^n | n ≥ 1}',
+        prompt: 'Construct a PDA for the language L = {a^n b^n | n ≥ 1} with diagram, δ, and ID trace.',
+        key: 'M = ({q0,q1,qf}, {a,b}, {a,z0}, δ, q0, z0, {qf})',
+        defaultInput: 'aabb', presets: ['aabb', 'ab', 'aab', 'abb'],
+        start: 'q0', finals: ['qf'],
+        nodes: [{ id: 'q0', x: 140, y: 175 }, { id: 'q1', x: 375, y: 175 }, { id: 'qf', x: 600, y: 175, final: true }],
+        edges: [
+          { from: 'q0', to: 'q0', rules: [{in:'a',top:'z0',push:'az0'},{in:'a',top:'a',push:'aa'}], label: 'a/z0/az0 , a/a/aa', loop: 'top' },
+          { from: 'q0', to: 'q1', rules: [{in:'b',top:'a',push:'ε'}], label: 'b/a/ε' },
+          { from: 'q1', to: 'q1', rules: [{in:'b',top:'a',push:'ε'}], label: 'b/a/ε', loop: 'top' },
+          { from: 'q1', to: 'qf', rules: [{in:'ε',top:'z0',push:'z0'}], label: 'ε/z0/z0' }
+        ],
+        viewBox: '0 0 720 310',
+        theorySteps: [
+          { t: 'الخطوة 1: دفع كل a إلى المكدس في q0', m: 'δ(q0,a,z0)=(q0,az0), δ(q0,a,a)=(q0,aa)', e: 'نخزّن كل حرف a فوق المكدس لحساب عددها.' },
+          { t: 'الخطوة 2: سحب a مقابل كل b في q1', m: 'δ(q0,b,a)=(q1,ε), δ(q1,b,a)=(q1,ε)', e: 'عند أول b ننتقل لـ q1 ونسحب a واحدة مقابل كل b.' },
+          { t: 'الخطوة 3: القبول عند فراغ المكدس', m: 'δ(q1,ε,z0)=(qf,z0)', e: 'إذا انتهت الكلمة وظهرت z0 في القمة فعدد a يساوي عدد b ← ACCEPT.' }
+        ],
+        table: { headers: ['#', 'Transition δ'], rows: [['1', 'δ(q0, a, z0) = (q0, az0)'], ['2', 'δ(q0, a, a) = (q0, aa)'], ['3', 'δ(q0, b, a) = (q1, ε)'], ['4', 'δ(q1, b, a) = (q1, ε)'], ['5', 'δ(q1, ε, z0) = (qf, z0)']] }
+      },
+      {
+        id: 'Q20', section: 'الملزمة 8 — Pushdown Automata (PDA)', src: 'HW 2 — ص 9 (مصحّح)', type: 'pda',
+        title: 'PDA للغة L = {a^i b^j c^k | i + j = k}',
+        prompt: 'Construct a PDA for L = {a^i b^j c^k | i + j = k; i, j, k ≥ 1} (trace: abbccc).',
+        key: 'M = ({q0,q1,q2,qf}, {a,b,c}, {X,z0}, δ, q0, z0, {qf}) — تصحيح تتبّع ID',
+        defaultInput: 'abbccc', presets: ['abbccc', 'abcc', 'aabccc', 'abccc'],
+        start: 'q0', finals: ['qf'],
+        nodes: [
+          { id: 'q0', x: 105, y: 175 }, { id: 'q1', x: 295, y: 175 },
+          { id: 'q2', x: 485, y: 175 }, { id: 'qf', x: 665, y: 175, final: true }
+        ],
+        edges: [
+          { from: 'q0', to: 'q0', rules: [{in:'a',top:'z0',push:'Xz0'},{in:'a',top:'X',push:'XX'}], label: 'a/z0/Xz0 , a/X/XX', loop: 'top' },
+          { from: 'q0', to: 'q1', rules: [{in:'b',top:'X',push:'XX'}], label: 'b/X/XX' },
+          { from: 'q1', to: 'q1', rules: [{in:'b',top:'X',push:'XX'}], label: 'b/X/XX', loop: 'top' },
+          { from: 'q1', to: 'q2', rules: [{in:'c',top:'X',push:'ε'}], label: 'c/X/ε' },
+          { from: 'q2', to: 'q2', rules: [{in:'c',top:'X',push:'ε'}], label: 'c/X/ε', loop: 'top' },
+          { from: 'q2', to: 'qf', rules: [{in:'ε',top:'z0',push:'z0'}], label: 'ε/z0/z0' }
+        ],
+        viewBox: '0 0 770 310',
+        theorySteps: [
+          { t: 'الخطوة 1: دفع X لكل a في q0', m: 'a/z0/Xz0 , a/X/XX', e: 'نستخدم رمزاً موحداً X لجمع عدد a و b معاً في المكدس.' },
+          { t: 'الخطوة 2: الاستمرار بدفع X لكل b في q1', m: 'b/X/XX (q0→q1 و q1→q1)', e: 'عند أول b ننتقل إلى q1 ونستمر بدفع X، فيصبح عدد X يساوي i + j.' },
+          { t: 'الخطوة 3: سحب X لكل c في q2 ثم القبول', m: 'c/X/ε ثم ε/z0/z0 → qf', e: 'لكل c نسحب X واحدة؛ إن عادت z0 في القمة فـ i + j = k.' }
+        ],
+        table: { headers: ['#', 'Transition δ'], rows: [['1–2', 'δ(q0,a,z0)=(q0,Xz0) | δ(q0,a,X)=(q0,XX)'], ['3–4', 'δ(q0,b,X)=(q1,XX) | δ(q1,b,X)=(q1,XX)'], ['5–6', 'δ(q1,c,X)=(q2,ε) | δ(q2,c,X)=(q2,ε)'], ['7', 'δ(q2,ε,z0)=(qf,z0)']] }
+      },
+      {
+        id: 'Q21', section: 'الملزمة 8 — Pushdown Automata (PDA)', src: 'HW 3 — ص 9 (مصحّح)', type: 'pda',
+        title: 'PDA للغة L = {a^m b^(2m) | m ≥ 1}',
+        prompt: 'Construct a PDA for L = {a^m b^(2m) | m ≥ 1} (trace: aabbbb).',
+        key: 'ندفع رمزي aa لكل a واحدة — تصحيح جوهري لـ ID: aabbbb تدفع aaaaz0',
+        defaultInput: 'aabbbb', presets: ['aabbbb', 'abb', 'aabbb', 'abbb'],
+        start: 'q0', finals: ['qf'],
+        nodes: [{ id: 'q0', x: 145, y: 175 }, { id: 'q1', x: 380, y: 175 }, { id: 'qf', x: 605, y: 175, final: true }],
+        edges: [
+          { from: 'q0', to: 'q0', rules: [{in:'a',top:'z0',push:'aaz0'},{in:'a',top:'a',push:'aaa'}], label: 'a/z0/aaz0 , a/a/aaa', loop: 'top' },
+          { from: 'q0', to: 'q1', rules: [{in:'b',top:'a',push:'ε'}], label: 'b/a/ε' },
+          { from: 'q1', to: 'q1', rules: [{in:'b',top:'a',push:'ε'}], label: 'b/a/ε', loop: 'top' },
+          { from: 'q1', to: 'qf', rules: [{in:'ε',top:'z0',push:'z0'}], label: 'ε/z0/z0' }
+        ],
+        viewBox: '0 0 725 310',
+        theorySteps: [
+          { t: 'الخطوة 1: دفع رمزي a مقابل كل a مقروءة', m: 'a/z0/aaz0 , a/a/aaa', e: 'لأن عدد b هو ضعف عدد a، ندفع نسختين من a في المكدس عن كل a نقرؤها.' },
+          { t: 'الخطوة 2: سحب a واحدة مقابل كل b', m: 'b/a/ε (q0→q1 ثم حلقة q1)', e: 'مثال aabbbb: بعد aa يصبح في المكدس 4 رموز (aaaaz0) ثم تسحبها bbbb واحدة تلو الأخرى.' },
+          { t: 'الخطوة 3: القبول بظهور z0', m: 'ε/z0/z0 → qf', e: 'عندما تفرغ المكدس تماماً مع نهاية الكلمة نصل إلى qf.' }
+        ],
+        table: { headers: ['#', 'Transition δ'], rows: [['1', 'δ(q0, a, z0) = (q0, aaz0)'], ['2', 'δ(q0, a, a) = (q0, aaa)'], ['3–4', 'δ(q0, b, a) = (q1, ε) | δ(q1, b, a) = (q1, ε)'], ['5', 'δ(q1, ε, z0) = (qf, z0)']] }
+      },
+      {
+        id: 'Q22', section: 'الملزمة 8 — Pushdown Automata (PDA)', src: 'HW 4 — ص 9 (مصحّح)', type: 'pda',
+        title: 'PDA للغة L = {a^n b^m c^n | n, m ≥ 1}',
+        prompt: 'Construct a PDA for L = {a^n b^m c^n | n, m ≥ 1} (trace: aabbbcc).',
+        key: 'تخطي b بدون تغيير المكدس | تصحيح تتبّع ID لسلسلة aabbbcc',
+        defaultInput: 'aabbbcc', presets: ['aabbbcc', 'abc', 'aabbc', 'aacc'],
+        start: 'q0', finals: ['qf'],
+        nodes: [
+          { id: 'q0', x: 105, y: 175 }, { id: 'q1', x: 295, y: 175 },
+          { id: 'q2', x: 485, y: 175 }, { id: 'qf', x: 665, y: 175, final: true }
+        ],
+        edges: [
+          { from: 'q0', to: 'q0', rules: [{in:'a',top:'z0',push:'az0'},{in:'a',top:'a',push:'aa'}], label: 'a/z0/az0 , a/a/aa', loop: 'top' },
+          { from: 'q0', to: 'q1', rules: [{in:'b',top:'a',push:'a'}], label: 'b/a/a' },
+          { from: 'q1', to: 'q1', rules: [{in:'b',top:'a',push:'a'}], label: 'b/a/a', loop: 'top' },
+          { from: 'q1', to: 'q2', rules: [{in:'c',top:'a',push:'ε'}], label: 'c/a/ε' },
+          { from: 'q2', to: 'q2', rules: [{in:'c',top:'a',push:'ε'}], label: 'c/a/ε', loop: 'top' },
+          { from: 'q2', to: 'qf', rules: [{in:'ε',top:'z0',push:'z0'}], label: 'ε/z0/z0' }
+        ],
+        viewBox: '0 0 770 310',
+        theorySteps: [
+          { t: 'الخطوة 1: تخزين كل a في q0', m: 'a/z0/az0 , a/a/aa', e: 'ندفع كل a في المكدس لأننا سنطابق عددها لاحقاً مع c.' },
+          { t: 'الخطوة 2: تجاوز كل b بدون تعديل المكدس', m: 'b/a/a (في q1)', e: 'عدد b مستقل (m ≥ 1)، فنقرأ b ونبقي قمة المكدس a كما هي.' },
+          { t: 'الخطوة 3: مطابقة c مع a ثم القبول', m: 'c/a/ε في q2 ثم ε/z0/z0 → qf', e: 'نسحب a مقابل كل c؛ تساوي العددين يترك z0 ويحقق القبول.' }
+        ],
+        table: { headers: ['#', 'Transition δ'], rows: [['1–2', 'δ(q0,a,z0)=(q0,az0) | δ(q0,a,a)=(q0,aa)'], ['3–4', 'δ(q0,b,a)=(q1,a) | δ(q1,b,a)=(q1,a)'], ['5–6', 'δ(q1,c,a)=(q2,ε) | δ(q2,c,a)=(q2,ε)'], ['7', 'δ(q2,ε,z0)=(qf,z0)']] }
+      },
+      {
+        id: 'Q23', section: 'الملزمة 8 — Pushdown Automata (PDA)', src: 'HW 16 — ص 9', type: 'pda',
+        title: 'PDA للغة المعكوس مع فاصل {w c w\'}',
+        prompt: 'Construct a PDA for L = {w c w\' | w ∈ {a,b}*, |w| ≠ 0} where w\' is the reverse of w.',
+        key: 'M = ({q0,q1,qf}, {a,b,c}, {a,b,z0}, δ, q0, z0, {qf}) | مثال: abcba',
+        defaultInput: 'abcba', presets: ['abcba', 'aacaa', 'abca', 'c'],
+        start: 'q0', finals: ['qf'],
+        nodes: [{ id: 'q0', x: 155, y: 190 }, { id: 'q1', x: 400, y: 190 }, { id: 'qf', x: 625, y: 190, final: true }],
+        edges: [
+          { from: 'q0', to: 'q0', rules: [
+            {in:'a',top:'z0',push:'az0'},{in:'b',top:'z0',push:'bz0'},
+            {in:'a',top:'a',push:'aa'},{in:'a',top:'b',push:'ab'},
+            {in:'b',top:'a',push:'ba'},{in:'b',top:'b',push:'bb'}
+          ], label: 'a/b push onto z0,a,b', loop: 'top' },
+          { from: 'q0', to: 'q1', rules: [{in:'c',top:'a',push:'a'},{in:'c',top:'b',push:'b'}], label: 'c/a/a , c/b/b' },
+          { from: 'q1', to: 'q1', rules: [{in:'a',top:'a',push:'ε'},{in:'b',top:'b',push:'ε'}], label: 'a/a/ε , b/b/ε', loop: 'top' },
+          { from: 'q1', to: 'qf', rules: [{in:'ε',top:'z0',push:'z0'}], label: 'ε/z0/z0' }
+        ],
+        viewBox: '0 0 740 320',
+        theorySteps: [
+          { t: 'الخطوة 1: دفع النصف الأول w داخل المكدس', m: 'a/b push في q0', e: 'لأن المكدس يعمل بمبدأ LIFO فإن آخر حرف من w سيكون في القمة أولاً.' },
+          { t: 'الخطوة 2: عبور الفاصل الوسطي c', m: 'c/a/a , c/b/b (q0 → q1)', e: 'نشرط وجود a أو b في القمة لضمان |w| ≠ 0، وننتقل لمرحلة المطابقة q1.' },
+          { t: 'الخطوة 3: مطابقة w\' المعكوسة وسحب القمة', m: 'a/a/ε , b/b/ε ثم ε/z0/z0 → qf', e: 'كل حرف بعد c يجب أن يطابق قمة المكدس؛ وعند فراغه تُقبل الكلمة.' }
+        ],
+        table: { headers: ['Phase', 'Transition δ'], rows: [['Push w', 'δ(q0, x, y) = (q0, xy) for x∈{a,b}, y∈{a,b,z0}'], ['Middle c', 'δ(q0, c, a)=(q1,a) | δ(q0, c, b)=(q1,b)'], ['Pop w\'', 'δ(q1, a, a)=(q1,ε) | δ(q1, b, b)=(q1,ε)'], ['Accept', 'δ(q1, ε, z0) = (qf, z0)']] }
+      },
+      {
+        id: 'Q24', section: 'الملزمة 9 — Introduction to TM', src: 'Example — ص 18–20', type: 'tm',
+        title: 'TM للغة المعكوسة L = {w w^R | w ∈ {0,1}*}',
+        prompt: 'Construct a Turing Machine for the reversed language L = {w w^R | w ∈ {0, 1}*}.',
+        key: 'لغة معكوسة ww^R | 1 → X | 0 → Y | $ = حدود الشريط (بدون إرجاع أرقام وبدون B)',
+        defaultInput: '1001', presets: ['1001', '10100101', '1110', '0110'],
+        splitMode: 'half', wrapLeft: '$', wrapRight: '$', startHead: 1,
+        start: 'Q0', finals: ['Q7'],
+        nodes: [
+          { id: 'Q0', x: 95, y: 225 },
+          { id: 'Q1', x: 255, y: 120 }, { id: 'Q3', x: 430, y: 120 }, { id: 'Q4', x: 605, y: 120 },
+          { id: 'Q2', x: 255, y: 330 }, { id: 'Q33', x: 430, y: 330 }, { id: 'Q5', x: 605, y: 330 },
+          { id: 'Q6', x: 430, y: 225 }, { id: 'Q7', x: 605, y: 225, final: true }
+        ],
+        edges: [
+          { from: 'Q0', to: 'Q1', rules: [{r:'1',w:'X',d:'R'}], label: '1,X/R' },
+          { from: 'Q0', to: 'Q2', rules: [{r:'0',w:'Y',d:'R'}], label: '0,Y/R' },
+          { from: 'Q0', to: 'Q6', rules: [{r:'X',w:'X',d:'R'},{r:'Y',w:'Y',d:'R'}], label: 'X,X/R | Y,Y/R' },
+          { from: 'Q1', to: 'Q1', rules: [{r:'0',w:'0',d:'R'},{r:'1',w:'1',d:'R'}], label: '0,1/R', loop: 'bottom' },
+          { from: 'Q1', to: 'Q3', rules: [{r:'X',w:'X',d:'L'},{r:'Y',w:'Y',d:'L'},{r:'$',w:'$',d:'L'}], label: 'X,Y,$/L' },
+          { from: 'Q3', to: 'Q4', rules: [{r:'1',w:'X',d:'L'}], label: '1,X/L' },
+          { from: 'Q4', to: 'Q4', rules: [{r:'0',w:'0',d:'L'},{r:'1',w:'1',d:'L'}], label: '0,1/L', loop: 'right' },
+          { from: 'Q4', to: 'Q0', rules: [{r:'X',w:'X',d:'R'},{r:'Y',w:'Y',d:'R'}], label: 'X,Y/R', curve: 145 },
+          { from: 'Q2', to: 'Q2', rules: [{r:'0',w:'0',d:'R'},{r:'1',w:'1',d:'R'}], label: '0,1/R', loop: 'top' },
+          { from: 'Q2', to: 'Q33', rules: [{r:'X',w:'X',d:'L'},{r:'Y',w:'Y',d:'L'},{r:'$',w:'$',d:'L'}], label: 'X,Y,$/L' },
+          { from: 'Q33', to: 'Q5', rules: [{r:'0',w:'Y',d:'L'}], label: '0,Y/L' },
+          { from: 'Q5', to: 'Q5', rules: [{r:'0',w:'0',d:'L'},{r:'1',w:'1',d:'L'}], label: '0,1/L', loop: 'right' },
+          { from: 'Q5', to: 'Q0', rules: [{r:'X',w:'X',d:'R'},{r:'Y',w:'Y',d:'R'}], label: 'X,Y/R', curve: -145 },
+          { from: 'Q6', to: 'Q6', rules: [{r:'X',w:'X',d:'R'},{r:'Y',w:'Y',d:'R'}], label: 'X,Y/R', loop: 'top' },
+          { from: 'Q6', to: 'Q7', rules: [{r:'$',w:'$',d:'L'}], label: '$,$/L' }
+        ],
+        viewBox: '0 0 740 460',
+        preSteps: [
+          { phase: 'التوضيح المسبق قبل الرسم (مطابقة الطرفين المتقابلين في 1001):', rows: [
+            { tape: '$1001$', desc: 'البداية: الكلمة مقسّمة إلى 10 | 01' },
+            { tape: '$X00X$', desc: 'أول 1 ← X وآخر 1 ← X (فرع Q1→Q3→Q4→Q0)' },
+            { tape: '$XYYX$', desc: 'ثاني 0 ← Y وقبل الأخير 0 ← Y → كلها أحرف → Q6 → Q7 ACCEPTED ✓' }
+          ]}
+        ],
+        theorySteps: [
+          { t: 'الخطوة 1: استبدال أول رمز والذهاب للطرف الأيمن', m: '1→X (فرع Q1) | 0→Y (فرع Q2)', e: 'تقرأ Q0 أول رقم: إذا كان 1 تكتبه X وتذهب لليمين عبر Q1، وإذا كان 0 تكتبه Y عبر Q2.' },
+          { t: 'الخطوة 2: مطابقة الرمز الأخير والعودة إلى Q0', m: 'Q3:(1→X)→Q4→Q0 | Q33:(0→Y)→Q5→Q0', e: 'عند الوصول لـ X/Y/$ نرجع خطوة يساراً لفحص الحرف الأخير؛ إن طابق نعلّمه ونعود لـ Q0.' },
+          { t: 'الخطوة 3: التحقق النهائي والقبول', m: 'Q0 -(X,Y/R)→ Q6 -($,$/L)→ Q7*', e: 'عندما تصبح كل الخانات X و Y تنتقل Q0 إلى Q6 فتتخطاها حتى $ وتقبل في Q7.' }
+        ],
+        table: { headers: ['State', 'Transitions'], rows: [['Q0', '1→X/R→Q1 ; 0→Y/R→Q2 ; X,Y→same/R→Q6'], ['Q1 / Q2', '0,1→same/R (loop) ; X,Y,$→same/L→Q3 / Q33'], ['Q3 / Q33', '1→X/L→Q4  |  0→Y/L→Q5'], ['Q4 / Q5', '0,1→same/L (loop) ; X,Y→same/R→Q0'], ['Q6', 'X,Y→same/R→Q6 ; $→$/L→Q7 (ACCEPT)']] }
+      },
+      {
+        id: 'Q25', section: 'الملزمة 11 — Turing Machine', src: 'Example 1 — ص 27–30 (مصحّح)', type: 'tm',
+        title: 'TM للغة L = {0^n 1^n 2^n | n ≥ 1}',
+        prompt: 'Construct a TM for L = {0^n 1^n 2^n | n ≥ 1} and simulate 001122X.',
+        key: '0 → A | 1 → B | 2 → C | X = علامة النهاية | تصحيح ص28: q2→q3 هي (2,C,L) وليست R',
+        defaultInput: '001122', presets: ['001122', '012', '00122', '0112'],
+        wrapLeft: '', wrapRight: 'X', startHead: 0,
+        start: 'q0', finals: ['q5'],
+        nodes: [
+          { id: 'q0', x: 95, y: 170 }, { id: 'q1', x: 265, y: 170 }, { id: 'q2', x: 435, y: 170 },
+          { id: 'q3', x: 605, y: 170 }, { id: 'q4', x: 265, y: 315 }, { id: 'q5', x: 470, y: 315, final: true }
+        ],
+        edges: [
+          { from: 'q0', to: 'q1', rules: [{r:'0',w:'A',d:'R'}], label: '0,A/R' },
+          { from: 'q0', to: 'q4', rules: [{r:'B',w:'B',d:'R'}], label: 'B,B/R' },
+          { from: 'q1', to: 'q1', rules: [{r:'0',w:'0',d:'R'},{r:'B',w:'B',d:'R'}], label: '0,B/R', loop: 'bottom' },
+          { from: 'q1', to: 'q2', rules: [{r:'1',w:'B',d:'R'}], label: '1,B/R' },
+          { from: 'q2', to: 'q2', rules: [{r:'1',w:'1',d:'R'},{r:'C',w:'C',d:'R'}], label: '1,C/R', loop: 'bottom' },
+          { from: 'q2', to: 'q3', rules: [{r:'2',w:'C',d:'L'}], label: '2,C/L' },
+          { from: 'q3', to: 'q3', rules: [{r:'0',w:'0',d:'L'},{r:'1',w:'1',d:'L'},{r:'B',w:'B',d:'L'},{r:'C',w:'C',d:'L'}], label: '0,1,B,C/L', loop: 'right' },
+          { from: 'q3', to: 'q0', rules: [{r:'A',w:'A',d:'R'}], label: 'A,A/R', curve: 125 },
+          { from: 'q4', to: 'q4', rules: [{r:'B',w:'B',d:'R'},{r:'C',w:'C',d:'R'}], label: 'B,C/R', loop: 'bottom' },
+          { from: 'q4', to: 'q5', rules: [{r:'X',w:'X',d:'R'}], label: 'X,X/R' }
+        ],
+        viewBox: '0 0 740 415',
+        theorySteps: [
+          { t: 'الخطوة 1: شطب ثلاثية (0 ثم 1 ثم 2) في كل جولة', m: '0→A (q0→q1) , 1→B (q1→q2) , 2→C/L (q2→q3)', e: 'في كل دورة نحوّل صفراً إلى A، ونتجاوز للـ 1 فنحوله B، ثم للـ 2 فنحوله C وننعطف يساراً.' },
+          { t: 'الخطوة 2: العودة إلى A والبدء بالصفر التالي', m: 'q3 --(A,A/R)--> q0', e: 'تعود q3 يساراً حتى تصطدم بآخر A ثم تتقدم خطوة يميناً إلى q0.' },
+          { t: 'الخطوة 3: التأكد من انتهاء كل الأرقام', m: 'q0 -(B)→ q4 -(B,C/R)→ q5(HALT)', e: 'إذا رأت q0 الحرف B مباشرة (لا مزيد من الأصفار) تفحص q4 خلو الشريط من أي 1 أو 2 حتى X فتقبل.' }
+        ],
+        table: { headers: ['State', 'Transitions'], rows: [['q0', '0→A/R→q1 ; B→B/R→q4'], ['q1', '0,B→same/R→q1 ; 1→B/R→q2'], ['q2', '1,C→same/R→q2 ; 2→C/L→q3'], ['q3', '0,1,B,C→same/L→q3 ; A→A/R→q0'], ['q4', 'B,C→same/R→q4 ; X→X/R→q5 (HALT)']] }
+      },
+      {
+        id: 'Q26', section: 'الملزمة 11 — Turing Machine', src: 'Example 2 — ص 30–34 (مصحّح)', type: 'tm',
+        title: 'TM لفحص Palindrome زوجية الطول على {a,b}',
+        prompt: 'Construct a TM for checking even-length palindromes over {a, b} (simulate ababbabaΔ).',
+        key: 'لغة معكوسة | اليسار → * | المطابق اليميني → Δ | Δ = فراغ + حلقة q4 مكتملة',
+        defaultInput: 'ababbaba', presets: ['ababbaba', 'abba', 'abab', 'aba'],
+        splitMode: 'half', wrapLeft: '', wrapRight: 'Δ', startHead: 0,
+        start: 'q0', finals: ['HALT'],
+        nodes: [
+          { id: 'q0', x: 95, y: 225 },
+          { id: 'q1', x: 265, y: 120 }, { id: 'q2', x: 435, y: 120 }, { id: 'q3', x: 605, y: 120 },
+          { id: 'q4', x: 265, y: 330 }, { id: 'q5', x: 435, y: 330 }, { id: 'q6', x: 605, y: 330 },
+          { id: 'HALT', x: 350, y: 225, final: true, rx: 34 }
+        ],
+        edges: [
+          { from: 'q0', to: 'q1', rules: [{r:'a',w:'*',d:'R'}], label: 'a,*/R' },
+          { from: 'q0', to: 'q4', rules: [{r:'b',w:'*',d:'R'}], label: 'b,*/R' },
+          { from: 'q0', to: 'HALT', rules: [{r:'Δ',w:'Δ',d:'L'}], label: 'Δ,Δ/L' },
+          { from: 'q1', to: 'q1', rules: [{r:'a',w:'a',d:'R'},{r:'b',w:'b',d:'R'}], label: 'a,b/R', loop: 'bottom' },
+          { from: 'q1', to: 'q2', rules: [{r:'Δ',w:'Δ',d:'L'}], label: 'Δ,Δ/L' },
+          { from: 'q2', to: 'q3', rules: [{r:'a',w:'Δ',d:'L'}], label: 'a,Δ/L' },
+          { from: 'q3', to: 'q3', rules: [{r:'a',w:'a',d:'L'},{r:'b',w:'b',d:'L'}], label: 'a,b/L', loop: 'right' },
+          { from: 'q3', to: 'q0', rules: [{r:'*',w:'*',d:'R'}], label: '*,*,R', curve: 145 },
+          { from: 'q4', to: 'q4', rules: [{r:'a',w:'a',d:'R'},{r:'b',w:'b',d:'R'}], label: 'a,b/R', loop: 'top' },
+          { from: 'q4', to: 'q5', rules: [{r:'Δ',w:'Δ',d:'L'}], label: 'Δ,Δ/L' },
+          { from: 'q5', to: 'q6', rules: [{r:'b',w:'Δ',d:'L'}], label: 'b,Δ/L' },
+          { from: 'q6', to: 'q6', rules: [{r:'a',w:'a',d:'L'},{r:'b',w:'b',d:'L'}], label: 'a,b/L', loop: 'right' },
+          { from: 'q6', to: 'q0', rules: [{r:'*',w:'*',d:'R'}], label: '*,*,R', curve: -145 }
+        ],
+        viewBox: '0 0 740 460',
+        preSteps: [
+          { phase: 'التوضيح المسبق قبل الرسم (مطابقة الطرفين في ababbabaΔ):', rows: [
+            { tape: 'ababbabaΔ', desc: 'البداية: تقسيم abab | baba' },
+            { tape: '*babbabΔΔ', desc: 'أول a ← * وآخر a ← Δ' },
+            { tape: '**abbaΔΔΔ', desc: 'b ← * و b ← Δ' },
+            { tape: '***bbΔΔΔΔ', desc: 'a ← * و a ← Δ' },
+            { tape: '****ΔΔΔΔΔ', desc: 'b ← * و b ← Δ → q0 تقرأ Δ → HALT ACCEPTED ✓' }
+          ]}
+        ],
+        theorySteps: [
+          { t: 'الخطوة 1: استبدال أول حرف بـ *', m: 'q0 -(a,*/R)→ q1 | q0 -(b,*/R)→ q4', e: 'يمشي الفرع العلوي إذا كان أول حرف a، والسفلي إذا كان b.' },
+          { t: 'الخطوة 2: مسح آخر حرف بـ Δ والعودة إلى *', m: 'q2:(a→Δ)→q3→q0 | q5:(b→Δ)→q6→q0', e: 'تصل الآلة إلى Δ وترتد خطوة لفحص آخر حرف، فتستبدله بـ Δ وترجع إلى *.' },
+          { t: 'الخطوة 3: قبول السلاسل الزوجية فقط', m: 'q0 -(Δ,Δ/L)→ HALT', e: 'عندما تنتهي كل الأزواج المتناظرة تقرأ q0 الفراغ Δ مباشرة فتصل لـ HALT.' }
+        ],
+        table: { headers: ['State', 'Transitions'], rows: [['q0', 'a→*/R→q1 ; b→*/R→q4 ; Δ→Δ/L→HALT'], ['q1 / q4', 'a,b→same/R (loop) ; Δ→Δ/L→q2 / q5'], ['q2 / q5', 'a→Δ/L→q3  |  b→Δ/L→q6'], ['q3 / q6', 'a,b→same/L (loop) ; *→*/R→q0']] }
+      },
+      {
+        id: 'Q27', section: 'الملزمة 12 — Turing Machine', src: 'Example 3 + HW — ص 40–41 (العرض الرئيسي)', type: 'tm',
+        title: 'TM للغة التكرار L = {w w | w ∈ {0,1}*}',
+        prompt: 'Construct a TM for the duplication language L = {w w | w ∈ {0,1}*}. Simulate "00100010".',
+        key: 'لغة تكرار ww (وليست معكوسة ww^R) | 0 ↔ X | 1 ↔ Y | $ = حدود | B = Blank',
+        defaultInput: '00100010', presets: ['00100010', '101101', '00100110', '10101'],
+        splitMode: 'half', wrapLeft: '$', wrapRight: '$', startHead: 1,
+        start: 'Q0', finals: ['Q9'],
+        nodes: [
+          { id: 'Q0', x: 95, y: 120 }, { id: 'Q1', x: 270, y: 120 }, { id: 'Q2', x: 455, y: 120 }, { id: 'Q3', x: 635, y: 120 },
+          { id: 'Q4', x: 95, y: 275 }, { id: 'Q5', x: 245, y: 385 },
+          { id: 'Q6', x: 435, y: 300 }, { id: 'Q7', x: 435, y: 470 },
+          { id: 'Q8', x: 635, y: 385 }, { id: 'Q9', x: 100, y: 455, final: true }
+        ],
+        edges: [
+          { from: 'Q0', to: 'Q1', rules: [{r:'0',w:'X',d:'R'},{r:'1',w:'Y',d:'R'}], label: '0,X/R | 1,Y/R' },
+          { from: 'Q1', to: 'Q1', rules: [{r:'0',w:'0',d:'R'},{r:'1',w:'1',d:'R'}], label: '0,1/R', loop: 'bottom' },
+          { from: 'Q1', to: 'Q2', rules: [{r:'X',w:'X',d:'L'},{r:'Y',w:'Y',d:'L'},{r:'$',w:'$',d:'L'}], label: 'X,Y,$/L' },
+          { from: 'Q2', to: 'Q3', rules: [{r:'0',w:'X',d:'L'},{r:'1',w:'Y',d:'L'}], label: '0,X/L | 1,Y/L' },
+          { from: 'Q3', to: 'Q3', rules: [{r:'0',w:'0',d:'L'},{r:'1',w:'1',d:'L'}], label: '0,1/L', loop: 'right' },
+          { from: 'Q3', to: 'Q0', rules: [{r:'X',w:'X',d:'R'},{r:'Y',w:'Y',d:'R'}], label: 'X,Y/R', curve: 125 },
+          { from: 'Q0', to: 'Q4', rules: [{r:'X',w:'X',d:'L'},{r:'Y',w:'Y',d:'L'}], label: 'X,Y/L' },
+          { from: 'Q4', to: 'Q4', rules: [{r:'X',w:'0',d:'L'},{r:'Y',w:'1',d:'L'}], label: 'X,0/L | Y,1/L', loop: 'left' },
+          { from: 'Q4', to: 'Q5', rules: [{r:'$',w:'$',d:'R'}], label: '$,$/R' },
+          { from: 'Q5', to: 'Q6', rules: [{r:'0',w:'X',d:'R'}], label: '0,X/R' },
+          { from: 'Q5', to: 'Q7', rules: [{r:'1',w:'Y',d:'R'}], label: '1,Y/R' },
+          { from: 'Q5', to: 'Q9', rules: [{r:'B',w:'B',d:'L'}], label: 'B,B/L' },
+          { from: 'Q6', to: 'Q6', rules: [{r:'0',w:'0',d:'R'},{r:'1',w:'1',d:'R'},{r:'B',w:'B',d:'R'}], label: '0,1,B/R', loop: 'top' },
+          { from: 'Q6', to: 'Q8', rules: [{r:'X',w:'B',d:'L'}], label: 'X,B/L' },
+          { from: 'Q7', to: 'Q7', rules: [{r:'0',w:'0',d:'R'},{r:'1',w:'1',d:'R'},{r:'B',w:'B',d:'R'}], label: '0,1,B/R', loop: 'bottom' },
+          { from: 'Q7', to: 'Q8', rules: [{r:'Y',w:'B',d:'L'}], label: 'Y,B/L' },
+          { from: 'Q8', to: 'Q8', rules: [{r:'0',w:'0',d:'L'},{r:'1',w:'1',d:'L'},{r:'B',w:'B',d:'L'}], label: '0,1,B/L', loop: 'right' },
+          { from: 'Q8', to: 'Q5', rules: [{r:'X',w:'X',d:'R'},{r:'Y',w:'Y',d:'R'}], label: 'X,Y/R' }
+        ],
+        viewBox: '-45 10 825 565',
+        preSteps: [
+          { phase: 'المرحلة 1 — إيجاد المنتصف (0→X و 1→Y من اليسار ومن الطرف المقابل يميناً):', rows: [
+            { tape: '$00100010$', desc: 'البداية: تقسيم الكلمة 0010 | 0010' },
+            { tape: '$X010001X$', desc: 'أول 0 وآخر 0 ← X (عودة Q3 → Q0)' },
+            { tape: '$XX1000YX$', desc: 'ثاني 0 ← X وقبل الأخير 1 ← Y' },
+            { tape: '$XXY00XYX$', desc: '1 ← Y و 0 ← X' },
+            { tape: '$XXYXXXYX$', desc: 'وصلنا للمنتصف: أصبحت السلسلة كلها أحرفاً (Q0→Q4)' }
+          ]},
+          { phase: 'المرحلة 2 — إرجاع النصف الأيسر فقط إلى أرقام (حلقة Q4: X→0, Y→1 يساراً حتى $):', rows: [
+            { tape: '$XXY0XXYX$', desc: 'إرجاع آخر حرف باليسار X → 0' },
+            { tape: '$XX10XXYX$', desc: 'إرجاع Y → 1' },
+            { tape: '$X010XXYX$', desc: 'إرجاع X → 0' },
+            { tape: '$0010XXYX$', desc: 'النصف الأيسر أرقام (0010) والأيمن أحرف (XXYX) → Q5' }
+          ]},
+          { phase: 'المرحلة 3 — المطابقة وتحويل النصف الأيمن إلى Blank (B) (Q5 → Q6/Q7 → Q8 → Q5):', rows: [
+            { tape: '$X010BXYX$', desc: '0→X مع تحويل أول X يميناً إلى B' },
+            { tape: '$XX10BBYX$', desc: '0→X مع تحويل ثاني X يميناً إلى B' },
+            { tape: '$XXY0BBBX$', desc: '1→Y مع تحويل Y يميناً إلى B' },
+            { tape: '$XXYXBBBB$', desc: '0→X مع تحويل آخر X إلى B → Q5 تقرأ B → Q9 ACCEPTED ✓' }
+          ]}
+        ],
+        theorySteps: [
+          { t: 'الخطوة 1 (المرحلة الأولى): تحديد منتصف الكلمة', m: 'Q0 → Q1 → Q2 → Q3 → Q0', e: 'نحوّل كل 0 إلى X وكل 1 إلى Y بالتناوب من اليسار ومن اليمين ونعود من Q3 إلى Q0 حتى تصير كلها أحرفاً ونقف في المنتصف.' },
+          { t: 'الخطوة 2 (المرحلة الثانية): إرجاع النصف الأيسر لأرقام', m: 'Q0 -(X,Y/L)→ Q4 (X→0, Y→1) → Q5', e: 'بمجرد أن تقرأ Q0 حرفاً، تنتقل إلى Q4 وتتحرك يساراً لإعادة النصف الأيسر فقط إلى 0 و 1 حتى تصل لـ $ وتنتقل لـ Q5.' },
+          { t: 'الخطوة 3 (المرحلة الثالثة): المطابقة ومسح النصف الأيمن إلى B', m: 'Q5→Q6(0)/Q7(1) → Q8(X/Y→B) → Q5', e: 'نأخذ كل رقم يساراً، نعيده حرفاً، ونبحث عن أول حرف مطابق يميناً لنحوله إلى B ثم نعود إلى Q5.' },
+          { t: 'الخطوة 4: شرط القبول النهائي', m: 'Q5 -(B,B/L)→ Q9*', e: 'عندما تقرأ Q5 الفراغ B يكون النصف الأيسر مطابقاً للأيمن بالكامل فتقبل الآلة في Q9.' }
+        ],
+        table: { headers: ['State', 'Transitions'], rows: [['Q0', '0→X/R, 1→Y/R → Q1 ; X,Y→same/L → Q4'], ['Q1', '0,1→same/R → Q1 ; X,Y,$→same/L → Q2'], ['Q2', '0→X/L, 1→Y/L → Q3'], ['Q3', '0,1→same/L → Q3 ; X,Y→same/R → Q0'], ['Q4', 'X→0/L, Y→1/L → Q4 ; $→$/R → Q5'], ['Q5', '0→X/R→Q6 ; 1→Y/R→Q7 ; B→B/L→Q9 (ACCEPT)'], ['Q6 / Q7', '0,1,B→same/R (loop) ; X→B/L→Q8  |  Y→B/L→Q8'], ['Q8', '0,1,B→same/L → Q8 ; X,Y→same/R → Q5']] }
+      },
+      {
+        id: 'Q28', section: 'الملزمة 12 — Turing Machine', src: 'HW 1 — ص 42', type: 'tm',
+        title: 'TM لقبول عدد فردي من الحرف a',
+        prompt: 'Design a Turing Machine to recognize all strings over {a, b} consisting of an odd number of a\'s.',
+        key: 'q0 = عدد زوجي من a | q1 = عدد فردي من a | Δ = نهاية السلسلة',
+        defaultInput: 'aaa', presets: ['aaa', 'abb', 'aba', 'bbb'],
+        wrapLeft: '', wrapRight: 'Δ', startHead: 0,
+        start: 'q0', finals: ['HALT'],
+        nodes: [{ id: 'q0', x: 145, y: 175 }, { id: 'q1', x: 380, y: 175 }, { id: 'HALT', x: 605, y: 175, final: true, rx: 34 }],
+        edges: [
+          { from: 'q0', to: 'q0', rules: [{r:'b',w:'b',d:'R'}], label: 'b,b/R', loop: 'top' },
+          { from: 'q0', to: 'q1', rules: [{r:'a',w:'a',d:'R'}], label: 'a,a/R', curve: -34 },
+          { from: 'q1', to: 'q0', rules: [{r:'a',w:'a',d:'R'}], label: 'a,a/R', curve: -34 },
+          { from: 'q1', to: 'q1', rules: [{r:'b',w:'b',d:'R'}], label: 'b,b/R', loop: 'top' },
+          { from: 'q1', to: 'HALT', rules: [{r:'Δ',w:'Δ',d:'R'}], label: 'Δ,Δ/R' }
+        ],
+        viewBox: '0 0 725 310',
+        theorySteps: [
+          { t: 'الخطوة 1: التبديل بين الزوجي والفردي عند a', m: 'q0 ↔ q1 عند (a,a/R)', e: 'كل حرف a يعكس الحالة بين q0 (زوجي) و q1 (فردي)، بينما حرف b لا يغيّر الحالة.' },
+          { t: 'الخطوة 2: القبول عند نهاية السلسلة في q1', m: 'q1 -(Δ,Δ/R)→ HALT', e: 'إذا وصلنا للفراغ Δ ونحن في q1 فعدد a فردي وتُقبل الكلمة.' }
+        ],
+        table: { headers: ['State', 'Transitions'], rows: [['q0 (even)', 'a→a/R→q1 ; b→b/R→q0'], ['q1 (odd)', 'a→a/R→q0 ; b→b/R→q1 ; Δ→Δ/R→HALT']] }
+      },
+      {
+        id: 'Q29', section: 'الملزمة 12 — Turing Machine', src: 'HW 2 — ص 42 (مصحّح)', type: 'tm',
+        title: 'TM لحذف الأصفار البادئة وإبقاء 0 واحد للكل أصفار',
+        prompt: 'Design a TM that erases all leading 0s in a binary number, keeping one 0 if the string is all 0s.',
+        key: 'B = خانة ممسوحة | Δ = نهاية | تصحيح: (0,B,R) على q0→q1 وحلقة q1 فقط وليس q0→HALT',
+        defaultInput: '00101', presets: ['00101', '000', '100', '0'],
+        wrapLeft: '', wrapRight: 'Δ', startHead: 0,
+        start: 'q0', finals: ['HALT'],
+        nodes: [
+          { id: 'q0', x: 115, y: 175 }, { id: 'q1', x: 320, y: 175 },
+          { id: 'q2', x: 530, y: 270 }, { id: 'HALT', x: 530, y: 105, final: true, rx: 34 }
+        ],
+        edges: [
+          { from: 'q0', to: 'q1', rules: [{r:'0',w:'B',d:'R'}], label: '0,B/R' },
+          { from: 'q0', to: 'HALT', rules: [{r:'1',w:'1',d:'R'}], label: '1,1/R', curve: -80 },
+          { from: 'q1', to: 'q1', rules: [{r:'0',w:'B',d:'R'}], label: '0,B/R', loop: 'bottom' },
+          { from: 'q1', to: 'HALT', rules: [{r:'1',w:'1',d:'R'}], label: '1,1/R' },
+          { from: 'q1', to: 'q2', rules: [{r:'Δ',w:'Δ',d:'L'}], label: 'Δ,Δ/L' },
+          { from: 'q2', to: 'HALT', rules: [{r:'B',w:'0',d:'R'}], label: 'B,0/R' }
+        ],
+        viewBox: '0 0 660 350',
+        theorySteps: [
+          { t: 'الخطوة 1: التوقف فوراً لو بدأ الرقم بـ 1', m: 'q0 -(1,1/R)→ HALT', e: 'لا توجد أصفار بادئة للمسح فننتهي فوراً.' },
+          { t: 'الخطوة 2: مسح الأصفار البادئة بـ B في q1', m: 'q0→q1 و q1 loop: (0,B/R)', e: 'نحول كل صفر بادئ إلى B؛ وعند لقاء أول 1 نتوقف في HALT (مثل 00101 ← BB101).' },
+          { t: 'الخطوة 3: حالة الكل أصفار (إرجاع صفر واحد)', m: 'q1 -(Δ,Δ/L)→ q2 -(B,0/R)→ HALT', e: 'إذا وصلنا للنهاية Δ بدون أي 1 نرجع خطوة يساراً في q2 ونعيد كتابة 0 واحد (000 ← BB0).' }
+        ],
+        table: { headers: ['State', 'Transitions'], rows: [['q0', '0→B/R→q1 ; 1→1/R→HALT'], ['q1', '0→B/R→q1 ; 1→1/R→HALT ; Δ→Δ/L→q2'], ['q2', 'B→0/R→HALT']] }
+      },
+      {
+        id: 'Q30', section: 'الملزمة 12 — Turing Machine', src: 'HW 4 — ص 42', type: 'tm',
+        title: 'TM للغة تساوي عدد a و b: |w|_a = |w|_b',
+        prompt: 'Construct a TM for the language L = {w ∈ {a, b}* | |w|_a = |w|_b}.',
+        key: 'a → X | b → Y | Δ = حدّا الشريط الأيسر والأيمن | مثال: ΔabbaΔ',
+        defaultInput: 'abba', presets: ['abba', 'baba', 'aabb', 'aba'],
+        wrapLeft: 'Δ', wrapRight: 'Δ', startHead: 1,
+        start: 'q0', finals: ['HALT'],
+        nodes: [
+          { id: 'q0', x: 115, y: 195 }, { id: 'q1', x: 350, y: 100 }, { id: 'q2', x: 350, y: 295 },
+          { id: 'q3', x: 580, y: 195 }, { id: 'HALT', x: 115, y: 345, final: true, rx: 34 }
+        ],
+        edges: [
+          { from: 'q0', to: 'q0', rules: [{r:'X',w:'X',d:'R'},{r:'Y',w:'Y',d:'R'}], label: 'X,Y/R', loop: 'top' },
+          { from: 'q0', to: 'q1', rules: [{r:'a',w:'X',d:'R'}], label: 'a,X/R' },
+          { from: 'q0', to: 'q2', rules: [{r:'b',w:'Y',d:'R'}], label: 'b,Y/R' },
+          { from: 'q0', to: 'HALT', rules: [{r:'Δ',w:'Δ',d:'L'}], label: 'Δ,Δ/L' },
+          { from: 'q1', to: 'q1', rules: [{r:'a',w:'a',d:'R'},{r:'Y',w:'Y',d:'R'}], label: 'a,Y/R', loop: 'top' },
+          { from: 'q1', to: 'q3', rules: [{r:'b',w:'Y',d:'L'}], label: 'b,Y/L' },
+          { from: 'q2', to: 'q2', rules: [{r:'b',w:'b',d:'R'},{r:'X',w:'X',d:'R'}], label: 'b,X/R', loop: 'bottom' },
+          { from: 'q2', to: 'q3', rules: [{r:'a',w:'X',d:'L'}], label: 'a,X/L' },
+          { from: 'q3', to: 'q3', rules: [{r:'a',w:'a',d:'L'},{r:'b',w:'b',d:'L'},{r:'X',w:'X',d:'L'},{r:'Y',w:'Y',d:'L'}], label: 'a,b,X,Y/L', loop: 'right' },
+          { from: 'q3', to: 'q0', rules: [{r:'Δ',w:'Δ',d:'R'}], label: 'Δ,Δ/R' }
+        ],
+        viewBox: '0 0 725 415',
+        theorySteps: [
+          { t: 'الخطوة 1: التقاط أول حرف غير معلّم (a أو b)', m: 'q0 -(a→X)→ q1 | q0 -(b→Y)→ q2', e: 'تتخطى q0 كل X و Y المعلّمة مسبقاً حتى تجد أول a (فتبحث عن b) أو أول b (فتبحث عن a).' },
+          { t: 'الخطوة 2: تعليم الحرف المقابل والعودة للبداية', m: 'q1:(b→Y)→q3 | q2:(a→X)→q3 → q0', e: 'عندما تجد الحرف المقابل تعلّمه وترجع عبر q3 إلى الحد الأيسر Δ لتبدأ دورة جديدة من q0.' },
+          { t: 'الخطوة 3: القبول عند فراغ الكلمة من a و b', m: 'q0 -(Δ,Δ/L)→ HALT', e: 'إذا وصلت q0 إلى الحد الأيمن Δ وكل الحروف تحولت إلى X و Y فعددا a و b متساويان.' }
+        ],
+        table: { headers: ['State', 'Transitions'], rows: [['q0', 'X,Y→same/R→q0 ; a→X/R→q1 ; b→Y/R→q2 ; Δ→Δ/L→HALT'], ['q1', 'a,Y→same/R→q1 ; b→Y/L→q3'], ['q2', 'b,X→same/R→q2 ; a→X/L→q3'], ['q3', 'a,b,X,Y→same/L→q3 ; Δ→Δ/R→q0']] }
+      }
+    ];
+
+    /* ==================== المحرك التفاعلي الكامل ==================== */
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      qIndex: -1, tab: 'cover', subAlt: false,
+      sim: null, stepIdx: 0, playing: false,
+      timer: null, animId: null, speed: 1, hideResultUntilEnd: true
+    };
+
+    function buildNav(filter = '') {
+      const nav = $('navList'), toc = $('tocGrid');
+      nav.innerHTML = '';
+      if (!filter) toc.innerHTML = '';
+      const groups = {};
+      QS.forEach((q, idx) => {
+        if (filter && !(q.id + ' ' + q.title + ' ' + q.section).toLowerCase().includes(filter.toLowerCase())) return;
+        (groups[q.section] = groups[q.section] || []).push({ q, idx });
+      });
+      Object.entries(groups).forEach(([sec, items]) => {
+        const h = document.createElement('div');
+        h.className = 'nav-group-title'; h.textContent = sec;
+        nav.appendChild(h);
+        items.forEach(({ q, idx }) => {
+          const b = document.createElement('button');
+          b.className = 'nav-item' + (idx === state.qIndex ? ' active' : '');
+          b.innerHTML = `<span class="nav-qnum">${q.id}</span><span>${q.title}</span>`;
+          b.onclick = () => openQuestion(idx, 'theory');
+          nav.appendChild(b);
+        });
+        if (!filter) {
+          const card = document.createElement('div');
+          card.className = 'toc-card';
+          card.innerHTML = `<h4>${sec}</h4><div class="toc-pills"></div>`;
+          const pills = card.querySelector('.toc-pills');
+          items.forEach(({ q, idx }) => {
+            const p = document.createElement('button');
+            p.className = 'toc-pill'; p.textContent = q.id; p.title = q.title;
+            p.onclick = () => openQuestion(idx, 'theory');
+            pills.appendChild(p);
+          });
+          toc.appendChild(card);
+        }
+      });
+    }
+
+    function showCover() {
+      stopPlay();
+      state.qIndex = -1; state.tab = 'cover';
+      document.body.classList.remove('exec-locked', 'presentation-mode');
+      $('coverView').style.display = 'block';
+      $('theoryView').style.display = 'none';
+      $('execView').style.display = 'none';
+      $('questionTabs').style.display = 'none';
+      $('topbarTitle').textContent = 'مشروع النظرية الاحتسابية — جامعة الموصل';
+      buildNav($('searchInput').value);
+    }
+
+    function openQuestion(idx, tab = 'theory') {
+      stopPlay();
+      state.qIndex = idx; state.subAlt = false;
+      const q = QS[idx];
+      $('questionTabs').style.display = 'flex';
+      $('topbarTitle').textContent = `${q.id} — ${q.title}`;
+      $('prevQBtn').disabled = idx === 0;
+      $('nextQBtn').disabled = idx === QS.length - 1;
+      buildNav($('searchInput').value);
+      renderTheory(q);
+      switchTab(tab);
+    }
+
+    function switchTab(tab) {
+      stopPlay();
+      state.tab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      $('coverView').style.display = 'none';
+      if (tab === 'theory') {
+        document.body.classList.remove('exec-locked', 'presentation-mode');
+        $('theoryView').style.display = 'block';
+        $('execView').style.display = 'none';
+      } else {
+        document.body.classList.add('exec-locked');
+        $('theoryView').style.display = 'none';
+        $('execView').style.display = 'grid';
+        initExec(QS[state.qIndex], QS[state.qIndex].defaultInput);
+      }
+    }
+
+    function renderMiniTape(str) {
+      return `<span class="mini-tape">${[...str].map(c => {
+        let cls = 'mini-cell';
+        if (c === 'X' || c === 'Y' || c === '*') cls += ' mark-xy';
+        else if (c === 'B' || c === 'Δ') cls += ' mark-b';
+        return `<span class="${cls}">${c}</span>`;
+      }).join('')}</span>`;
+    }
+
+    function renderTheory(q) {
+      let preHtml = '';
+      if (q.preSteps) {
+        preHtml = `<h4 class="theory-sec-title">🧩 التوضيح العملي المسبق على الشريط (قبل الدخول في الرسم)</h4>
+          <div class="pre-tape-box">${q.preSteps.map(p => `
+            <div class="pre-phase-title">${p.phase}</div>
+            ${p.rows.map(r => `<div class="pre-row"><span>${r.desc}</span>${renderMiniTape(r.tape)}</div>`).join('')}
+          `).join('')}</div>`;
+      }
+      const tableHtml = q.table ? `
+        <h4 class="theory-sec-title">📊 جدول الانتقالات / القواعد</h4>
+        <table class="data-table">
+          <thead><tr>${q.table.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${q.table.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>` : '';
+
+      $('theoryView').innerHTML = `
+        <article class="theory-card">
+          <div class="q-header-row">
+            <span class="badge-q">${q.id}</span>
+            <span class="badge-src">${q.section} · ${q.src}</span>
+          </div>
+          <div class="q-prompt-box">${q.prompt}</div>
+          <div class="symbol-key">${q.key}</div>
+          <h4 class="theory-sec-title">📝 خطوات الحل النظري المشروحة قبل التطبيق</h4>
+          <div class="theory-steps">
+            ${q.theorySteps.map(s => `
+              <div class="t-step">
+                <div class="t-step-top"><span class="t-step-num">${s.t}</span><span class="t-step-math">${s.m}</span></div>
+                <div class="t-step-exp">${s.e}</div>
+              </div>`).join('')}
+          </div>
+          ${preHtml}
+          ${tableHtml}
+          <div class="theory-footer">
+            <button class="btn-accent" id="goExecBtn">⚡ الانتقال إلى التنفيذ العملي التفاعلي ←</button>
+          </div>
+        </article>`;
+      $('goExecBtn').onclick = () => switchTab('exec');
+    }
+
+    /* ==================== المحركات الحسابية (تدعم الكلمات المخصصة) ==================== */
+    function getActiveMachine(q) { return (q.altMachine && state.subAlt) ? { ...q, ...q.altMachine } : q; }
+
+    function simulate(q, rawInput) {
+      const input = rawInput.trim() === 'ε' ? '' : rawInput.trim();
+      if (q.type === 're') return simRE(input);
+      if (q.type === 'grammar') return simGrammar(q, input);
+      if (q.type === 'dfa') return simDFA(getActiveMachine(q), input);
+      if (q.type === 'nfa') return simNFA(q, input);
+      if (q.type === 'moore') return simMoore(q, input);
+      if (q.type === 'mealy') return simMealy(q, input);
+      if (q.type === 'pda') return simPDA(q, input);
+      return simTM(q, input);
+    }
+
+    function simRE(input) {
+      const r1 = /^(ab*c|d*)$/.test(input), r2 = /^(ab*c|d)*$/.test(input);
+      const chunks = []; let rest = input;
+      while (rest.length) {
+        const m = rest.match(/^(ab*c|d)/); if (!m) break;
+        chunks.push(m[0]); rest = rest.slice(m[0].length);
+      }
+      const steps = [
+        { phase: 'البداية', rule: `w = "${input || 'ε'}"`, desc: 'فحص السلسلة على التعبيرين ab*c + d* و (ab*c + d)*', node: 'start', edgeIdx: -1, tape: [...input], head: 0 },
+        { phase: 'فحص التعبير 1', rule: r1 ? 'MATCH L1' : 'NO MATCH L1', desc: r1 ? 'السلسلة تطابق أحد الفرعين مباشرة (ab*c أو d*).' : 'لا تطابق التعبير الأول لأنه يسمح باختيار فرع واحد فقط.', node: 'expr1', edgeIdx: 0, tape: [...input], head: 0 }
+      ];
+      let pos = 0;
+      chunks.forEach((ch, i) => {
+        steps.push({ phase: `مطابقة المقطع ${i + 1}`, rule: ch === 'd' ? 'd' : 'ab*c', desc: `المقطع "${ch}" يطابق ${ch === 'd' ? 'الفرع d' : 'الفرع ab*c'} داخل النجمة الخارجية.`, node: ch === 'd' ? 'branchD' : 'branchA', edgeIdx: ch === 'd' ? 2 : 1, tape: [...input], head: pos });
+        pos += ch.length;
+      });
+      steps.push({ phase: 'النتيجة', rule: r2 ? '∈ L((ab*c+d)*)' : '∉ Both', desc: r2 ? `اكتملت مطابقة كل المقاطع (${chunks.join(' · ') || 'ε'}) ← مقبولة.` : `فشلت المطابقة عند "${rest}" ← مرفوضة.`, node: r2 ? 'accept' : 'reject', edgeIdx: r2 ? 3 : 4, tape: [...input], head: Math.max(0, pos - 1), err: !r2 });
+      return { kind: 're', accepted: r2, label: r2 ? (r1 ? 'IN BOTH L1 & L2 ✓' : '∈ L((ab*c+d)*) ONLY ✓') : 'REJECTED ✗', steps };
+    }
+
+    function simGrammar(q, input) {
+      const k = q.grammarKind; let accepted = false, derivs = [], trees = [];
+      if (k === '0A1_hash') {
+        const m = input.match(/^(0*)#(1*)$/);
+        if (m && m[1].length === m[2].length) {
+          accepted = true; const n = m[1].length; const d = ['A'];
+          for (let i = 1; i <= n; i++) d.push('0'.repeat(i) + 'A' + '1'.repeat(i));
+          d.push('0'.repeat(n) + 'B' + '1'.repeat(n), input); derivs = [d];
+          const mk = (x) => x === 0 ? { l: 'A', c: [{ l: 'B', c: [{ l: '#', t: 1 }] }] } : { l: 'A', c: [{ l: '0', t: 1 }, mk(x - 1), { l: '1', t: 1 }] };
+          trees = [mk(n)];
+        }
+      } else if (k === 'anbn') {
+        const m = input.match(/^(a*)(b*)$/);
+        if (m && m[1].length === m[2].length) {
+          accepted = true; const n = m[1].length; const d = ['A'];
+          for (let i = 1; i <= n; i++) d.push('a'.repeat(i) + 'A' + 'b'.repeat(i));
+          d.push(input || 'ε'); derivs = [d];
+          const mk = (x) => x === 0 ? { l: 'A', c: [{ l: 'ε', t: 1 }] } : { l: 'A', c: [{ l: 'a', t: 1 }, mk(x - 1), { l: 'b', t: 1 }] };
+          trees = [mk(n)];
+        }
+      } else if (k === 'an_b_unambig' || k === 'ambig_aab') {
+        const m = input.match(/^(a+)b$/);
+        if (m) {
+          accepted = true; const n = m[1].length; const d1 = ['S', 'AB'];
+          for (let i = 1; i < n; i++) d1.push('A' + 'a'.repeat(i) + 'B');
+          d1.push('a'.repeat(n) + 'B', input); derivs.push(d1);
+          const mkA = (cnt) => cnt === 1 ? { l: 'A', c: [{ l: 'a', t: 1 }] } : { l: 'A', c: [mkA(cnt - 1), { l: 'a', t: 1 }] };
+          trees.push({ l: 'S', c: [mkA(n), { l: 'B', c: [{ l: 'b', t: 1 }] }] });
+          if (k === 'ambig_aab' && n === 2) {
+            derivs.push(['S', 'aaB', 'aab']);
+            trees.push({ l: 'S', c: [{ l: 'a', t: 1 }, { l: 'a', t: 1 }, { l: 'B', c: [{ l: 'b', t: 1 }] }] });
+          }
+        }
+      } else if (k === 'ambig_ab') {
+        const na = [...input].filter(c => c === 'a').length, nb = [...input].filter(c => c === 'b').length;
+        if (/^[ab]*$/.test(input) && na === nb) {
+          accepted = true;
+          if (input === 'abab') {
+            derivs = [['S', 'aSbS', 'abS', 'abaSbS', 'ababS', 'abab'], ['S', 'aSbS', 'abSaSbS', 'abaSbS', 'ababS', 'abab']];
+            trees = [
+              { l: 'S', c: [{ l: 'a', t: 1 }, { l: 'S', c: [{ l: 'ε', t: 1 }] }, { l: 'b', t: 1 }, { l: 'S', c: [{ l: 'a', t: 1 }, { l: 'S', c: [{ l: 'ε', t: 1 }] }, { l: 'b', t: 1 }, { l: 'S', c: [{ l: 'ε', t: 1 }] }] }] },
+              { l: 'S', c: [{ l: 'a', t: 1 }, { l: 'S', c: [{ l: 'b', t: 1 }, { l: 'S', c: [{ l: 'ε', t: 1 }] }, { l: 'a', t: 1 }, { l: 'S', c: [{ l: 'ε', t: 1 }] }] }, { l: 'b', t: 1 }, { l: 'S', c: [{ l: 'ε', t: 1 }] }] }
+            ];
+          } else {
+            const parseBal = (s) => {
+              if (!s) return { l: 'S', c: [{ l: 'ε', t: 1 }] };
+              const f = s[0], opp = f === 'a' ? 'b' : 'a'; let bal = 0, sp = -1;
+              for (let i = 0; i < s.length; i++) { bal += (s[i] === f ? 1 : -1); if (bal === 0) { sp = i; break; } }
+              return { l: 'S', c: [{ l: f, t: 1 }, parseBal(s.slice(1, sp)), { l: opp, t: 1 }, parseBal(s.slice(sp + 1))] };
+            };
+            trees = [parseBal(input)]; derivs = [['S', `توسيع متوازن (#a=${na}, #b=${nb})`, input || 'ε']];
+          }
+        }
+      } else if (k === 'ambig_aba') {
+        const m = input.match(/^(a*)(b*)(a*)$/);
+        if (m) {
+          accepted = true;
+          if (input === 'a') {
+            derivs = [['S', 'ABA', 'aABA', 'aBA', 'aA', 'a'], ['S', 'ABA', 'BA', 'A', 'aA', 'a']];
+            trees = [
+              { l: 'S', c: [{ l: 'A', c: [{ l: 'a', t: 1 }, { l: 'A', c: [{ l: 'ε', t: 1 }] }] }, { l: 'B', c: [{ l: 'ε', t: 1 }] }, { l: 'A', c: [{ l: 'ε', t: 1 }] }] },
+              { l: 'S', c: [{ l: 'A', c: [{ l: 'ε', t: 1 }] }, { l: 'B', c: [{ l: 'ε', t: 1 }] }, { l: 'A', c: [{ l: 'a', t: 1 }, { l: 'A', c: [{ l: 'ε', t: 1 }] }] }] }
+            ];
+          } else {
+            const mkR = (V, ch, n) => n === 0 ? { l: V, c: [{ l: 'ε', t: 1 }] } : { l: V, c: [{ l: ch, t: 1 }, mkR(V, ch, n - 1)] };
+            trees = [{ l: 'S', c: [mkR('A', 'a', m[1].length), mkR('B', 'b', m[2].length), mkR('A', 'a', m[3].length)] }];
+            derivs = [['S', 'ABA', `${m[1]}BA`, `${m[1]}${m[2]}A`, input || 'ε']];
+          }
+        }
+      }
+      const steps = [];
+      if (!accepted) steps.push({ phase: 'خطأ اشتقاق', rule: `${input || 'ε'} ∉ L(G)`, desc: 'لا يمكن اشتقاق هذه السلسلة من قواعد اللغة المعطاة.', form: input || 'ε', treeReveal: 0, totalReveal: 1, err: true });
+      else derivs[0].forEach((form, i) => steps.push({
+        phase: `خطوة الاشتقاق ${i}`, rule: i === 0 ? 'Start' : `${derivs[0][i - 1]} ⇒ ${form}`,
+        desc: i === 0 ? 'نبدأ برمز البداية للقاعدة.' : (i === derivs[0].length - 1 ? (trees.length > 1 ? 'اكتمل الاشتقاق بوجود شجرتين مختلفتين (قاعدة غامضة).' : 'اكتمل اشتقاق السلسلة بنجاح.') : `توسيع المتغير للحصول على ${form}.`),
+        form, treeReveal: i + 1, totalReveal: derivs[0].length
+      }));
+      return { kind: 'grammar', accepted, label: accepted ? (trees.length > 1 ? 'AMBIGUOUS (2 TREES) ✓' : 'DERIVED ✓') : 'NOT IN L(G) ✗', steps, trees };
+    }
+
+    function simDFA(q, input) {
+      let cur = q.start, rej = false;
+      const steps = [{ phase: 'البداية', rule: `Start: ${cur}`, desc: `تبدأ الآلة عند الحالة ${cur}.`, node: cur, edgeIdx: -1, tape: [...input], head: 0 }];
+      for (let i = 0; i < input.length; i++) {
+        const ch = input[i], ei = q.edges.findIndex(e => e.from === cur && e.syms.includes(ch));
+        if (ei === -1) {
+          steps.push({ phase: `توقف عند '${ch}'`, rule: `δ(${cur},${ch}) = Ø`, desc: `لا يوجد انتقال للحرف '${ch}' من الحالة ${cur}.`, node: cur, edgeIdx: -1, tape: [...input], head: i, err: true });
+          rej = true; break;
+        }
+        const next = q.edges[ei].to;
+        steps.push({ phase: `قراءة الحرف ${i + 1}`, rule: `${cur} --(${ch})--> ${next}`, desc: `قرأنا '${ch}' فانتقل المؤشر الأحمر من ${cur} إلى ${next}.`, node: next, edgeIdx: ei, tape: [...input], head: i + 1 });
+        cur = next;
+      }
+      const accepted = !rej && q.finals.includes(cur);
+      return { kind: 'graph', machine: q, accepted, label: accepted ? `ACCEPTED (${cur}) ✓` : `REJECTED (${cur}) ✗`, steps };
+    }
+
+    function simNFA(q, input) {
+      const queue = [{ node: q.start, i: 0, path: [{ phase: 'البداية', rule: `Start: ${q.start}`, desc: `البداية في ${q.start}.`, node: q.start, edgeIdx: -1, tape: [...input], head: 0 }] }];
+      let best = queue[0].path, accepted = false;
+      while (queue.length) {
+        const cur = queue.shift();
+        if (cur.i === input.length) {
+          if (q.finals.includes(cur.node)) { best = cur.path; accepted = true; break; }
+          if (cur.path.length > best.length) best = cur.path;
+          continue;
+        }
+        const ch = input[cur.i];
+        const matches = q.edges.map((e, ei) => ({ e, ei })).filter(({ e }) => e.from === cur.node && e.syms.includes(ch));
+        if (!matches.length && cur.path.length > best.length) best = cur.path;
+        matches.forEach(({ e, ei }) => queue.push({
+          node: e.to, i: cur.i + 1,
+          path: [...cur.path, { phase: `قراءة الحرف ${cur.i + 1}`, rule: `${cur.node} --(${ch})--> ${e.to}`, desc: `مسار NFA: قراءة '${ch}' والانتقال إلى ${e.to}.`, node: e.to, edgeIdx: ei, tape: [...input], head: cur.i + 1 }]
+        }));
+      }
+      const last = best[best.length - 1].node;
+      return { kind: 'graph', machine: q, accepted, label: accepted ? `ACCEPTED (${last}) ✓` : `REJECTED (${last}) ✗`, steps: best };
+    }
+
+    function simMoore(q, input) {
+      let cur = q.start, out = q.outputs[cur], err = false;
+      const steps = [{ phase: 'البداية', rule: `${cur} / Out=${out}`, desc: `خرج الحالة الابتدائية ${cur} هو ${out}.`, node: cur, edgeIdx: -1, tape: [...input], head: 0, output: out }];
+      for (let i = 0; i < input.length; i++) {
+        const ch = input[i], ei = q.edges.findIndex(e => e.from === cur && e.syms.includes(ch));
+        if (ei === -1) { steps.push({ phase: 'رمز غير صالح', rule: `Invalid '${ch}'`, desc: `الرمز '${ch}' خارج أبجدية الآلة.`, node: cur, edgeIdx: -1, tape: [...input], head: i, output: out, err: true }); err = true; break; }
+        cur = q.edges[ei].to; out += q.outputs[cur];
+        steps.push({ phase: `الخطوة ${i + 1}`, rule: `--(${ch})--> ${cur}/${q.outputs[cur]}`, desc: `قرأنا '${ch}'، انتقلنا إلى ${cur} وخرج الرمز ${q.outputs[cur]}.`, node: cur, edgeIdx: ei, tape: [...input], head: i + 1, output: out });
+      }
+      return { kind: 'graph', machine: q, accepted: !err, label: err ? 'INVALID INPUT ✗' : `OUTPUT: ${out} ✓`, steps };
+    }
+
+    function simMealy(q, input) {
+      let cur = q.start, out = '', err = false;
+      const steps = [{ phase: 'البداية', rule: `Start: ${cur}`, desc: `البداية في ${cur} (لا يوجد خرج قبل قراءة أول رمز).`, node: cur, edgeIdx: -1, tape: [...input], head: 0, output: '' }];
+      for (let i = 0; i < input.length; i++) {
+        const ch = input[i], ei = q.edges.findIndex(e => e.from === cur && e.syms.includes(ch));
+        if (ei === -1) { steps.push({ phase: 'رمز غير صالح', rule: `Invalid '${ch}'`, desc: `الرمز '${ch}' خارج أبجدية الآلة.`, node: cur, edgeIdx: -1, tape: [...input], head: i, output: out, err: true }); err = true; break; }
+        const edge = q.edges[ei]; cur = edge.to; out += edge.out;
+        steps.push({ phase: `الخطوة ${i + 1}`, rule: `--(${ch}/${edge.out})--> ${cur}`, desc: `قرأنا '${ch}' فطُبع الخرج '${edge.out}' وانتقلنا إلى ${cur}.`, node: cur, edgeIdx: ei, tape: [...input], head: i + 1, output: out });
+      }
+      return { kind: 'graph', machine: q, accepted: !err, label: err ? 'INVALID INPUT ✗' : `OUTPUT: ${out || 'ε'} ✓`, steps };
+    }
+
+    function simPDA(q, input) {
+      const initStep = { phase: 'البداية', rule: `(${q.start}, ${input || 'ε'}, z0)`, desc: `البداية في ${q.start} والمكدس يحتوي رمز القاع z0.`, node: q.start, edgeIdx: -1, tape: [...input], head: 0, stack: ['z0'] };
+      const queue = [{ node: q.start, i: 0, stack: ['z0'], path: [initStep] }];
+      const seen = new Set(); let best = [initStep], accepted = false, guard = 0;
+      while (queue.length && guard++ < 800) {
+        const cur = queue.shift();
+        const key = `${cur.node}|${cur.i}|${cur.stack.join(',')}`;
+        if (seen.has(key)) continue; seen.add(key);
+        if (cur.i === input.length && q.finals.includes(cur.node)) { best = cur.path; accepted = true; break; }
+        if (cur.path.length > best.length) best = cur.path;
+        const top = cur.stack[cur.stack.length - 1];
+        q.edges.forEach((e, ei) => {
+          if (e.from !== cur.node) return;
+          e.rules.forEach(r => {
+            const isEps = r.in === 'ε';
+            if (r.top !== top) return;
+            if (!isEps && (cur.i >= input.length || input[cur.i] !== r.in)) return;
+            const ns = cur.stack.slice(0, -1);
+            if (r.push !== 'ε') {
+              const toks = r.push.match(/z0|./g) || [];
+              for (let k = toks.length - 1; k >= 0; k--) ns.push(toks[k]);
+            }
+            const ni = isEps ? cur.i : cur.i + 1, rem = input.slice(ni) || 'ε', stStr = [...ns].reverse().join('');
+            const act = r.push === 'ε' ? `سحب (Pop) ${r.top}` : (r.push === r.top ? `إبقاء ${r.top}` : `دفع (Push) ${r.push}`);
+            queue.push({
+              node: e.to, i: ni, stack: ns,
+              path: [...cur.path, { phase: isEps ? 'انتقال ε للقبول' : `قراءة '${r.in}'`, rule: `${r.in}/${r.top}/${r.push} ⊢ (${e.to}, ${rem}, ${stStr})`, desc: `${act} في المكدس والانتقال من ${cur.node} إلى ${e.to}.`, node: e.to, edgeIdx: ei, tape: [...input], head: ni, stack: ns }]
+            });
+          });
+        });
+      }
+      return { kind: 'graph', machine: q, isPDA: true, accepted, label: accepted ? 'ACCEPTED ✓' : 'REJECTED ✗', steps: best };
+    }
+
+    function simTM(q, input) {
+      let tapeStr = input;
+      if (q.wrapLeft && !tapeStr.startsWith(q.wrapLeft)) tapeStr = q.wrapLeft + tapeStr;
+      if (q.wrapRight && !tapeStr.endsWith(q.wrapRight)) tapeStr = tapeStr + q.wrapRight;
+      const tape = [...tapeStr]; let head = q.startHead, cur = q.start;
+      const phaseLbl = (st) => q.id !== 'Q27' ? `الحالة ${st}` : (['Q0','Q1','Q2','Q3'].includes(st) ? 'المرحلة 1: إيجاد المنتصف' : (st === 'Q4' ? 'المرحلة 2: إرجاع اليسار لأرقام' : 'المرحلة 3: المطابقة ومسح اليمين لـ B'));
+      const steps = [{ phase: phaseLbl(cur), rule: `Start: ${cur}`, desc: `يبدأ رأس القراءة عند الخانة ${head + 1} (${tape[head]}) في الحالة ${cur}.`, node: cur, edgeIdx: -1, tape: [...tape], head }];
+      let ok = false, count = 0;
+      while (count++ < 900) {
+        if (q.finals.includes(cur)) { ok = true; break; }
+        const sym = tape[head] ?? (q.wrapRight || 'B');
+        let found = null;
+        for (let ei = 0; ei < q.edges.length; ei++) {
+          const e = q.edges[ei]; if (e.from !== cur) continue;
+          const r = e.rules.find(x => x.r === sym);
+          if (r) { found = { e, ei, r }; break; }
+        }
+        if (!found) {
+          steps.push({ phase: 'توقف ورفض', rule: `No move (${cur}, ${sym})`, desc: `لا يوجد انتقال للرمز '${sym}' في الحالة ${cur} ← الكلمة مرفوضة.`, node: cur, edgeIdx: -1, tape: [...tape], head, err: true });
+          break;
+        }
+        const { e, ei, r } = found;
+        tape[head] = r.w; head += (r.d === 'R' ? 1 : -1);
+        if (head < 0) { tape.unshift(q.wrapLeft || 'B'); head = 0; }
+        if (head >= tape.length) tape.push(q.wrapRight || 'B');
+        cur = e.to;
+        const mv = r.d === 'R' ? 'يميناً' : 'يساراً', wr = r.r === r.w ? `إبقاء '${r.w}'` : `تغيير '${r.r}' إلى '${r.w}'`;
+        steps.push({ phase: phaseLbl(cur), rule: `${e.from}→${cur}: (${r.r}, ${r.w}/${r.d})`, desc: `${wr} والتحرك ${mv} إلى الحالة ${cur}.`, node: cur, edgeIdx: ei, tape: [...tape], head });
+        if (q.finals.includes(cur)) { ok = true; break; }
+      }
+      return { kind: 'graph', machine: q, isTM: true, accepted: ok, label: ok ? `ACCEPTED (${cur}) ✓` : `REJECTED (${cur}) ✗`, steps };
+    }
+
+    /* ==================== رسم SVG + المؤشر الأحمر المتحرك ==================== */
+    function drawGraphSVG(m) {
+      const svg = $('diagramSvg');
+      svg.setAttribute('viewBox', m.viewBox || '0 0 700 350');
+      const ns = 'http://www.w3.org/2000/svg';
+      const el = (t, a = {}) => { const n = document.createElementNS(ns, t); Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
+      svg.innerHTML = '';
+
+      const defs = el('defs');
+      [['arr-def', '#47627d'], ['arr-red', '#DC2626'], ['arr-grn', '#16A34A']].forEach(([id, col]) => {
+        const mk = el('marker', { id, viewBox: '0 0 10 10', refX: 8.5, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' });
+        mk.appendChild(el('path', { d: 'M0,1 L9,5 L0,9 z', fill: col }));
+        defs.appendChild(mk);
+      });
+      svg.appendChild(defs);
+
+      const nodeMap = Object.fromEntries(m.nodes.map(n => [n.id, n]));
+      const edgesG = el('g'), nodesG = el('g');
+      svg.appendChild(edgesG); svg.appendChild(nodesG);
+
+      m.edges.forEach((e, idx) => {
+        const a = nodeMap[e.from], b = nodeMap[e.to];
+        const rxA = a.rx || 24, ryA = 24, rxB = b.rx || 24, ryB = 24;
+        let d = '', lx = 0, ly = 0;
+
+        if (e.from === e.to) {
+          const dir = e.loop || 'top';
+          if (dir === 'top') { d = `M ${a.x - 11} ${a.y - ryA + 2} C ${a.x - 34} ${a.y - 72}, ${a.x + 34} ${a.y - 72}, ${a.x + 11} ${a.y - ryA + 2}`; lx = a.x; ly = a.y - 64; }
+          else if (dir === 'bottom') { d = `M ${a.x - 11} ${a.y + ryA - 2} C ${a.x - 34} ${a.y + 72}, ${a.x + 34} ${a.y + 72}, ${a.x + 11} ${a.y + ryA - 2}`; lx = a.x; ly = a.y + 64; }
+          else if (dir === 'left') { d = `M ${a.x - rxA + 2} ${a.y - 11} C ${a.x - 80} ${a.y - 38}, ${a.x - 80} ${a.y + 38}, ${a.x - rxA + 2} ${a.y + 11}`; lx = a.x - 82; ly = a.y; }
+          else { d = `M ${a.x + rxA - 2} ${a.y - 11} C ${a.x + 80} ${a.y - 38}, ${a.x + 80} ${a.y + 38}, ${a.x + rxA - 2} ${a.y + 11}`; lx = a.x + 82; ly = a.y; }
+        } else {
+          const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist, uy = dy / dist;
+          const sx = a.x + ux * (rxA + 2), sy = a.y + uy * (ryA + 2);
+          const ex = b.x - ux * (rxB + 6), ey = b.y - uy * (ryB + 6);
+          const c = e.curve || 0;
+          const mx = (sx + ex) / 2 - uy * c, my = (sy + ey) / 2 + ux * c;
+          d = c ? `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}` : `M ${sx} ${sy} L ${ex} ${ey}`;
+          lx = (sx + 2 * mx + ex) / 4; ly = (sy + 2 * my + ey) / 4 - (c === 0 ? 11 : 0);
+        }
+
+        edgesG.appendChild(el('path', { d, class: 'edge-path', id: `edge-${idx}`, 'marker-end': 'url(#arr-def)' }));
+        const w = Math.max(22, e.label.length * 6.8 + 10);
+        edgesG.appendChild(el('rect', { x: lx - w / 2, y: ly - 9, width: w, height: 18, class: 'edge-lbl-bg' }));
+        const txt = el('text', { x: lx, y: ly, class: 'edge-lbl' }); txt.textContent = e.label;
+        edgesG.appendChild(txt);
+      });
+
+      const st = nodeMap[m.start];
+      if (st) {
+        const rx = st.rx || 24;
+        nodesG.appendChild(el('path', { d: `M ${st.x - rx - 36} ${st.y} L ${st.x - rx - 5} ${st.y}`, stroke: '#1E3A5F', 'stroke-width': 2.5, 'marker-end': 'url(#arr-def)' }));
+      }
+      m.nodes.forEach(n => {
+        const g = el('g', { class: 'node-group', id: `node-${n.id.replace(/[^a-zA-Z0-9]/g, '_')}` });
+        const rx = n.rx || 24, ry = 24;
+        g.appendChild(el('ellipse', { cx: n.x, cy: n.y, rx, ry, class: 'node-shape' }));
+        if (n.final) g.appendChild(el('ellipse', { cx: n.x, cy: n.y, rx: rx - 4.5, ry: ry - 4.5, class: 'node-inner' }));
+        const t = el('text', { x: n.x, y: n.y, class: 'node-label' }); t.textContent = n.label || n.id;
+        g.appendChild(t); nodesG.appendChild(g);
+      });
+      svg.appendChild(el('circle', { id: 'movingDot', r: 6.5, cx: -50, cy: -50, class: 'moving-dot' }));
+    }
+
+    function drawTreesSVG(sim, ratio) {
+      const svg = $('diagramSvg'), ns = 'http://www.w3.org/2000/svg';
+      const el = (t, a = {}) => { const n = document.createElementNS(ns, t); Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
+      svg.innerHTML = '';
+      if (!sim.trees.length) {
+        svg.setAttribute('viewBox', '0 0 600 260');
+        const t = el('text', { x: 300, y: 130, 'text-anchor': 'middle', fill: '#DC2626', 'font-size': 18, 'font-weight': 700 });
+        t.textContent = 'لا توجد شجرة اشتقاق — السلسلة لا تنتمي للغة ✗'; svg.appendChild(t); return;
+      }
+      const dual = sim.trees.length > 1, done = state.stepIdx === sim.steps.length - 1;
+      svg.setAttribute('viewBox', dual ? '0 0 820 380' : '0 0 640 380');
+      sim.trees.forEach((root, ti) => {
+        const ox = dual ? (ti === 0 ? 15 : 420) : 20, wid = dual ? 380 : 600;
+        if (dual) {
+          const cap = el('text', { x: ox + wid / 2, y: 22, 'text-anchor': 'middle', fill: '#1E3A5F', 'font-size': 13, 'font-weight': 700 });
+          cap.textContent = `Parse Tree (${ti + 1})`; svg.appendChild(cap);
+        }
+        const nodes = [], edges = []; let leafX = 0;
+        const cntL = (n) => (!n.c || !n.c.length) ? 1 : n.c.reduce((s, c) => s + cntL(c), 0);
+        const totL = cntL(root);
+        const lay = (n, dep) => {
+          const y = 55 + dep * 56;
+          if (!n.c || !n.c.length) { const obj = { l: n.l, t: n.t, x: ox + ((leafX++ + 0.5) / totL) * wid, y }; nodes.push(obj); return obj; }
+          const kids = n.c.map(c => lay(c, dep + 1));
+          const obj = { l: n.l, t: n.t, x: (kids[0].x + kids[kids.length - 1].x) / 2, y }; nodes.push(obj);
+          kids.forEach(k => edges.push({ p: obj, c: k })); return obj;
+        };
+        lay(root, 0);
+        const showN = Math.max(1, Math.ceil(nodes.length * ratio));
+        edges.slice(0, showN).forEach((eg, idx) => svg.appendChild(el('line', { x1: eg.p.x, y1: eg.p.y, x2: eg.c.x, y2: eg.c.y, class: done ? 'edge-path glow-accept' : (idx === showN - 2 ? 'edge-path active-red' : 'edge-path') })));
+        nodes.slice(0, showN).forEach((nd, idx) => {
+          const g = el('g', { class: 'node-group' + (done ? ' final-accept' : (idx === showN - 1 ? ' current' : '')) });
+          if (nd.t) g.appendChild(el('rect', { x: nd.x - 14, y: nd.y - 13, width: 28, height: 26, rx: 6, class: 'node-shape' }));
+          else g.appendChild(el('circle', { cx: nd.x, cy: nd.y, r: 16, class: 'node-shape' }));
+          const tx = el('text', { x: nd.x, y: nd.y, class: 'node-label' }); tx.textContent = nd.l;
+          g.appendChild(tx); svg.appendChild(g);
+        });
+      });
+    }
+
+    function drawRESVG() {
+      drawGraphSVG({
+        viewBox: '0 0 700 320', start: 'start',
+        nodes: [
+          { id: 'start', label: 'Input', x: 95, y: 160, rx: 36 },
+          { id: 'expr1', label: 'ab*c+d*', x: 265, y: 75, rx: 46 },
+          { id: 'branchA', label: 'ab*c', x: 325, y: 180, rx: 38 },
+          { id: 'branchD', label: 'd', x: 325, y: 265, rx: 30 },
+          { id: 'accept', label: '∈ L2', x: 565, y: 175, rx: 38, final: true },
+          { id: 'reject', label: '∉ L', x: 565, y: 265, rx: 34 }
+        ],
+        edges: [
+          { from: 'start', to: 'expr1', label: 'Test L1' },
+          { from: 'start', to: 'branchA', label: 'chunk ab*c' },
+          { from: 'start', to: 'branchD', label: 'chunk d' },
+          { from: 'branchA', to: 'accept', label: 'match ✓' },
+          { from: 'branchD', to: 'reject', label: 'fail ✗' }
+        ]
+      });
+    }
+
+    function animateRedEdge(edgeIdx) {
+      if (state.animId) cancelAnimationFrame(state.animId);
+      const dot = $('movingDot');
+      if (edgeIdx < 0 || !dot) { if (dot) { dot.setAttribute('cx', -50); dot.setAttribute('cy', -50); } return; }
+      const path = $(`edge-${edgeIdx}`); if (!path) return;
+      const len = path.getTotalLength();
+      path.classList.add('active-red'); path.setAttribute('marker-end', 'url(#arr-red)');
+      path.style.strokeDasharray = `${len}`; path.style.strokeDashoffset = `${len}`;
+      const dur = Math.max(220, 620 / state.speed), t0 = performance.now();
+      const tick = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        path.style.strokeDashoffset = `${len * (1 - p)}`;
+        const pt = path.getPointAtLength(len * p);
+        dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y);
+        if (p < 1) state.animId = requestAnimationFrame(tick);
+        else { path.style.strokeDasharray = ''; path.style.strokeDashoffset = ''; }
+      };
+      state.animId = requestAnimationFrame(tick);
+    }
+
+    /* ==================== تشغيل وتحديث شاشة العملي ==================== */
+    function initExec(q, inputStr) {
+      stopPlay();
+      $('execQBadge').textContent = q.id;
+      $('execQTitle').textContent = q.title;
+      $('customInput').value = inputStr;
+
+      const splitB = $('wordSplitBadge'), cleanW = inputStr.replace(/[$ΔX]/g, '');
+      if (q.splitMode === 'half' && cleanW.length >= 2) {
+        const mid = Math.floor(cleanW.length / 2);
+        splitB.textContent = `${cleanW.slice(0, mid)} | ${cleanW.slice(mid)}`;
+        splitB.style.display = 'inline-block';
+      } else splitB.style.display = 'none';
+
+      const pr = $('presetsRow'); pr.innerHTML = '';
+      q.presets.forEach(p => {
+        const clean = p.replace(/\s*\(DFA2\)/, ''), isAlt = p.includes('(DFA2)');
+        const b = document.createElement('button');
+        b.className = 'preset-btn' + (clean === inputStr && isAlt === state.subAlt ? ' active' : '');
+        b.textContent = p;
+        b.onclick = () => { state.subAlt = isAlt; initExec(q, clean); };
+        pr.appendChild(b);
+      });
+
+      state.sim = simulate(q, inputStr);
+      state.stepIdx = 0;
+      if (state.sim.kind === 'graph') drawGraphSVG(state.sim.machine);
+      else if (state.sim.kind === 're') drawRESVG();
+
+      const list = $('stepsList'); list.innerHTML = '';
+      state.sim.steps.forEach((s, i) => {
+        const row = document.createElement('div');
+        row.className = 'step-row'; row.id = `srow-${i}`;
+        row.innerHTML = `<span>${i}. ${s.phase}</span><span class="step-row-code">${s.rule}</span>`;
+        row.onclick = () => { stopPlay(); state.stepIdx = i; renderStep(true); };
+        list.appendChild(row);
+      });
+      renderStep(false);
+    }
+
+    function renderStep(animateEdge = true) {
+      const sim = state.sim; if (!sim) return;
+      const i = state.stepIdx, s = sim.steps[i], isLast = i === sim.steps.length - 1;
+
+      const asc = $('activeStepCard');
+      asc.classList.toggle('is-reject', Boolean(s.err) || (isLast && !sim.accepted));
+      $('ascPhase').textContent = `${s.phase} (${i} / ${sim.steps.length - 1})`;
+      $('ascRule').textContent = s.rule;
+      $('ascDesc').textContent = s.desc;
+      $('stepCounter').textContent = `${i} / ${sim.steps.length - 1}`;
+
+      const rp = $('resultPill');
+      if (isLast || !state.hideResultUntilEnd) {
+        rp.style.display = 'inline-block';
+        rp.className = 'result-pill ' + (sim.accepted ? 'acc' : 'rej');
+        rp.textContent = sim.label;
+      } else rp.style.display = 'none';
+
+      /* تمرير داخلي حصري داخل قائمة الخطوات (لا يسحب الصفحة أبداً) */
+      const list = $('stepsList');
+      for (let k = 0; k < sim.steps.length; k++) {
+        const r = $(`srow-${k}`); if (!r) continue;
+        r.classList.toggle('active', k === i);
+        r.classList.toggle('done', k < i);
+      }
+      const activeRow = $(`srow-${i}`);
+      if (activeRow) {
+        const top = activeRow.offsetTop - list.clientHeight / 2 + activeRow.clientHeight / 2;
+        list.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+
+      renderMemory(sim, s);
+      if (sim.kind === 'grammar') { drawTreesSVG(sim, (s.treeReveal || 1) / (s.totalReveal || 1)); return; }
+
+      document.querySelectorAll('.node-group').forEach(g => g.classList.remove('current', 'final-accept', 'final-reject'));
+      document.querySelectorAll('.edge-path').forEach(p => { p.classList.remove('active-red', 'glow-accept', 'glow-reject'); p.setAttribute('marker-end', 'url(#arr-def)'); });
+
+      const curNodeEl = s.node ? $(`node-${s.node.replace(/[^a-zA-Z0-9]/g, '_')}`) : null;
+      if (isLast) {
+        new Set(sim.steps.map(x => x.edgeIdx).filter(x => x >= 0)).forEach(ei => {
+          const ep = $(`edge-${ei}`);
+          if (ep) {
+            ep.classList.add(sim.accepted ? 'glow-accept' : 'glow-reject');
+            ep.setAttribute('marker-end', sim.accepted ? 'url(#arr-grn)' : 'url(#arr-red)');
+          }
+        });
+        if (curNodeEl) curNodeEl.classList.add(sim.accepted ? 'final-accept' : 'final-reject');
+        if (animateEdge && s.edgeIdx >= 0) animateRedEdge(s.edgeIdx);
+      } else {
+        if (curNodeEl) curNodeEl.classList.add('current');
+        if (animateEdge) animateRedEdge(s.edgeIdx);
+      }
+    }
+
+    function renderMemory(sim, s) {
+      const body = $('memoryBody'), title = $('memoryTitle');
+      if (sim.isPDA) {
+        title.textContent = 'المكدس الحي (Stack) + الشريط';
+        const st = s.stack || ['z0'];
+        const tapeHtml = (s.tape || []).map((c, idx) => `<span class="tape-cell ${idx === s.head ? 'head' : (idx < s.head ? 'done-char' : '')}">${c}</span>`).join('');
+        body.innerHTML = `<div class="pda-mem-wrap">
+          <div class="stack-tower">${st.map((it, idx) => `<div class="stack-item ${idx === st.length - 1 ? 'top' : ''}">${it}${idx === st.length - 1 ? ' ←' : ''}</div>`).join('')}</div>
+          <div class="pda-side-info"><div style="margin-bottom:6px;font-weight:700;color:#1E3A5F;">Input Tape:</div><div class="tape-strip">${tapeHtml || '<span class="tape-cell">ε</span>'}</div></div>
+        </div>`;
+        return;
+      }
+      if (sim.kind === 'grammar') {
+        title.textContent = 'الصيغة الجملية النشطة (Derivation Stack)';
+        body.innerHTML = `<div class="tape-strip">${[...(s.form || 'ε')].map(c => `<span class="tape-cell ${/[A-Z]/.test(c) ? 'head' : ''}">${c}</span>`).join('')}</div>`;
+        return;
+      }
+      title.textContent = sim.isTM ? 'شريط آلة تورنغ (TM Tape)' : (s.output !== undefined ? 'شريط الدخل والخرج (Input & Output)' : 'شريط القراءة (Input Tape)');
+      const cells = (s.tape || []).map((c, idx) => {
+        let cls = 'tape-cell';
+        if (idx === s.head) cls += ' head';
+        else if (sim.isTM && (c === 'X' || c === 'Y' || c === '*')) cls += ' mark-xy';
+        else if (sim.isTM && (c === 'B' || c === 'Δ')) cls += ' mark-b';
+        else if (!sim.isTM && idx < s.head) cls += ' done-char';
+        return `<div class="tape-slot"><div class="${cls}">${c}</div><div class="tape-head-ptr">${idx === s.head ? '↑' : ''}</div></div>`;
+      }).join('');
+      const outHtml = s.output !== undefined ? `<div style="margin-top:4px;direction:ltr;font-family:var(--font-mono);font-size:12.5px;font-weight:700;color:#166534;">Output: ${s.output || '—'}</div>` : '';
+      body.innerHTML = `<div class="tape-strip">${cells || '<span class="tape-cell">ε</span>'}</div>${outHtml}`;
+    }
+
+    function startPlay() {
+      if (!state.sim) return;
+      if (state.stepIdx >= state.sim.steps.length - 1) state.stepIdx = 0;
+      state.playing = true; $('playPauseBtn').textContent = '⏸ إيقاف';
+      const loop = () => {
+        if (!state.playing) return;
+        if (state.stepIdx < state.sim.steps.length - 1) {
+          state.stepIdx++; renderStep(true);
+          state.timer = setTimeout(loop, Math.max(300, 950 / state.speed));
+        } else stopPlay();
+      };
+      state.timer = setTimeout(loop, Math.max(300, 900 / state.speed));
+    }
+
+    function stopPlay() {
+      state.playing = false; clearTimeout(state.timer);
+      if ($('playPauseBtn')) $('playPauseBtn').textContent = '▶ تشغيل';
+    }
+
+    /* ربط الأحداث */
+    $('homeBtn').onclick = showCover;
+    $('startQ1Btn').onclick = () => openQuestion(0, 'theory');
+    $('jumpQ27Btn').onclick = () => openQuestion(QS.findIndex(q => q.id === 'Q27'), 'exec');
+    $('toggleSidebarBtn').onclick = () => $('sidebar').classList.toggle('collapsed');
+    $('searchInput').oninput = (e) => buildNav(e.target.value);
+    $('prevQBtn').onclick = () => state.qIndex > 0 && openQuestion(state.qIndex - 1, state.tab);
+    $('nextQBtn').onclick = () => state.qIndex < QS.length - 1 && openQuestion(state.qIndex + 1, state.tab);
+    document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+    $('runCustomBtn').onclick = () => initExec(QS[state.qIndex], $('customInput').value);
+    $('customInput').onkeydown = (e) => { if (e.key === 'Enter') initExec(QS[state.qIndex], $('customInput').value); };
+    $('playPauseBtn').onclick = () => state.playing ? stopPlay() : startPlay();
+    $('nextStepBtn').onclick = () => { stopPlay(); if (state.stepIdx < state.sim.steps.length - 1) { state.stepIdx++; renderStep(true); } };
+    $('prevStepBtn').onclick = () => { stopPlay(); if (state.stepIdx > 0) { state.stepIdx--; renderStep(false); } };
+    $('resetBtn').onclick = () => { stopPlay(); state.stepIdx = 0; renderStep(false); };
+    $('speedSlider').oninput = (e) => { state.speed = parseFloat(e.target.value); $('speedVal').textContent = `${state.speed.toFixed(2)}x`; };
+    $('toggleRevealBtn').onclick = () => {
+      state.hideResultUntilEnd = !state.hideResultUntilEnd;
+      $('toggleRevealBtn').textContent = state.hideResultUntilEnd ? '👁 إخفاء النتيجة' : '👁 النتيجة ظاهرة';
+      renderStep(false);
+    };
+    $('presentBtn').onclick = () => {
+      document.body.classList.toggle('presentation-mode');
+      $('presentBtn').textContent = document.body.classList.contains('presentation-mode') ? '✕ إنهاء العرض' : '⛶ وضع العرض';
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (state.tab !== 'exec' || document.activeElement === $('customInput')) return;
+      if (e.code === 'Space' || e.key === 'ArrowRight') { e.preventDefault(); $('nextStepBtn').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('prevStepBtn').click(); }
+      else if (e.key === 'Escape') {
+        document.body.classList.remove('presentation-mode');
+        $('presentBtn').textContent = '⛶ وضع العرض';
+      }
+    });
+
+    buildNav();
+  })();
+  </script>
+</body>
+</html>
